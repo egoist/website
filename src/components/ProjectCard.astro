@@ -117,11 +117,38 @@ const { name, url, desc, icon, accent } = Astro.props
 </style>
 
 <script>
+  const root = document.documentElement
+
+  // page-wide wash that takes on the hovered project's color; lives on <body>
+  // so transformed ancestors (the entrance animation) can't trap it
+  const ambient = document.createElement("div")
+  ambient.className = "ambient"
+  ambient.setAttribute("aria-hidden", "true")
+  document.body.prepend(ambient)
+
+  let leaveTimer: number | undefined
+  const light = (card: HTMLElement) => {
+    clearTimeout(leaveTimer)
+    root.style.setProperty("--ambient", card.style.getPropertyValue("--accent"))
+    root.dataset.ambient = ""
+  }
+  // small delay so moving between cards glides instead of flickering off
+  const dim = () => {
+    clearTimeout(leaveTimer)
+    leaveTimer = window.setTimeout(() => delete root.dataset.ambient, 120)
+  }
+
   for (const card of document.querySelectorAll<HTMLElement>(".project-card")) {
     card.addEventListener("pointermove", (e) => {
       const rect = card.getBoundingClientRect()
       card.style.setProperty("--x", `${e.clientX - rect.left}px`)
       card.style.setProperty("--y", `${e.clientY - rect.top}px`)
     })
+    card.addEventListener("pointerenter", (e) => {
+      if (e.pointerType === "mouse") light(card)
+    })
+    card.addEventListener("pointerleave", dim)
+    card.addEventListener("focus", () => light(card))
+    card.addEventListener("blur", dim)
   }
 </script>

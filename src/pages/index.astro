@@ -7,6 +7,7 @@ import PageSection from "~/components/PageSection.astro"
 import { sortByDate } from "~/lib/utils"
 import { groupBy } from "lodash-es"
 import ProjectCard from "~/components/ProjectCard.astro"
+import NowLine from "~/components/NowLine.astro"
 import pulseIcon from "~/assets/projects/pulse.png"
 import lorcaIcon from "~/assets/projects/lorca.png"
 import mygoIcon from "~/assets/projects/mygo-icon.svg"
@@ -79,10 +80,13 @@ const projects = [
 
 <BlogLayout meta={{ title: site.title }}>
   <div class="space-y-16 text-[15px]">
-    <p class="max-w-md leading-relaxed text-fg/90 text-pretty">
-      Indie hacker working on my own products. Writing about the web, the
-      tools I use, and occasionally, life.
-    </p>
+    <div class="space-y-3">
+      <p class="max-w-md leading-relaxed text-fg/90 text-pretty">
+        Indie hacker working on my own products. Writing about the web, the
+        tools I use, and occasionally, life.
+      </p>
+      <NowLine />
+    </div>
 
     <section>
       <h2 class="mb-4 text-sm text-muted">Projects</h2>

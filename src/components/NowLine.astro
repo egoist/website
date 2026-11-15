@@ -1,0 +1,103 @@
+---
+import { site } from "~/config"
+
+/** where I am, used for the "local time" part of the line */
+const timeZone = "Asia/Shanghai"
+---
+
+<p
+  class="now-line flex h-5 items-center gap-2 font-mono text-[12px] tracking-normal text-faint"
+  data-github={site.github}
+  data-timezone={timeZone}
+  aria-live="polite"
+>
+  <span class="now-dot hidden size-1.5 shrink-0 rounded-full bg-[#34d058]" aria-hidden="true"></span>
+  <span class="now-push hidden"></span>
+  <span class="now-sep hidden" aria-hidden="true">·</span>
+  <span class="now-time"></span>
+</p>
+
+<script>
+  type PushEvent = { type: string; repo: { name: string }; created_at: string }
+
+  const CACHE_KEY = "now-line:last-push"
+  const CACHE_MS = 10 * 60 * 1000
+  const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
+
+  const ago = (ms: number) => {
+    const m = Math.max(1, Math.round(ms / 60_000))
+    if (m < 60) return `${m}m ago`
+    const h = Math.round(m / 60)
+    if (h < 24) return `${h}h ago`
+    return `${Math.round(h / 24)}d ago`
+  }
+
+  const readCache = (): PushEvent | null | undefined => {
+    try {
+      const raw = sessionStorage.getItem(CACHE_KEY)
+      if (!raw) return undefined
+      const { at, event } = JSON.parse(raw)
+      return Date.now() - at < CACHE_MS ? event : undefined
+    } catch {
+      return undefined
+    }
+  }
+
+  const writeCache = (event: PushEvent | null) => {
+    try {
+      sessionStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), event }))
+    } catch {}
+  }
+
+  async function lastPush(user: string): Promise<PushEvent | null> {
+    const cached = readCache()
+    if (cached !== undefined) return cached
+    const res = await fetch(`https://api.github.com/users/${user}/events/public?per_page=30`)
+    if (!res.ok) return null
+    const events: PushEvent[] = await res.json()
+    const event = events.find((e) => e.type === "PushEvent") ?? null
+    writeCache(event)
+    return event
+  }
+
+  for (const line of document.querySelectorAll<HTMLElement>(".now-line")) {
+    const user = line.dataset.github!
+    const timeZone = line.dataset.timezone!
+    const $ = (sel: string) => line.querySelector<HTMLElement>(sel)!
+
+    const clock = new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZoneName: "shortOffset",
+    })
+    const tick = () => {
+      $(".now-time").textContent = clock.format(new Date()).replace("GMT", "UTC")
+    }
+    tick()
+    setInterval(tick, 30_000)
+
+    lastPush(user)
+      .then((event) => {
+        if (!event) return
+        const age = Date.now() - new Date(event.created_at).getTime()
+        if (age > MAX_AGE_MS) return
+
+        const repo = event.repo.name
+        const label = repo.startsWith(`${user}/`) ? repo.slice(user.length + 1) : repo
+        const push = $(".now-push")
+        push.innerHTML = ""
+        const link = document.createElement("a")
+        link.href = `https://github.com/${repo}`
+        link.className = "text-muted transition-colors hover:text-fg"
+        link.textContent = label
+        push.append("pushed to ", link, ` ${ago(age)}`)
+
+        push.classList.remove("hidden")
+        $(".now-sep").classList.remove("hidden")
+        // green only while it's actually recent
+        if (age < 24 * 60 * 60 * 1000) $(".now-dot").classList.remove("hidden")
+      })
+      .catch(() => {})
+  }
+</script>

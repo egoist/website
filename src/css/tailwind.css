@@ -43,6 +43,59 @@ body {
   background: rgb(var(--fg) / 0.12);
 }
 
+/* ambient accent: the page warms to the hovered project's color */
+@property --ambient {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+:root {
+  --ambient-strength: 14%;
+  transition: --ambient 0.6s ease-out;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ambient-strength: 16%;
+  }
+}
+
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.8s ease-out;
+  background:
+    radial-gradient(
+      70% 45% at 50% 0%,
+      color-mix(in srgb, var(--ambient) var(--ambient-strength), transparent),
+      transparent
+    ),
+    radial-gradient(
+      40% 30% at 85% 100%,
+      color-mix(in srgb, var(--ambient) calc(var(--ambient-strength) * 0.5), transparent),
+      transparent
+    );
+}
+
+[data-ambient] .ambient {
+  opacity: 1;
+}
+
+[data-ambient] ::selection {
+  background: color-mix(in srgb, var(--ambient) 25%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  .ambient {
+    transition: none;
+  }
+}
+
 /* quiet underline link */
 .link {
   @apply underline decoration-line underline-offset-[3px] transition-colors duration-200 hover:decoration-muted;
