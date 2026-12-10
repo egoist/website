@@ -115,8 +115,6 @@ const openGraphImageUrl = getImagePath({ url: Astro.url, site: Astro.site })
       </footer>
     </div>
 
-    {import.meta.env.PROD && <script defer src="/_vercel/insights/script.js" />}
-
     {
       import.meta.env.PROD && (
         <script
@@ -124,12 +122,6 @@ const openGraphImageUrl = getImagePath({ url: Astro.url, site: Astro.site })
           data-domain="egoist.dev"
           src="https://tt.egoist.dev/js/script.js"
         />
-      )
-    }
-
-    {
-      import.meta.env.PROD && (
-        <script async src="https://cdn.seline.so/seline.js" />
       )
     }
   </body>
