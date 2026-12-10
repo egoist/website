@@ -1,0 +1,1133 @@
+---
+import { Image } from "astro:assets"
+import BlogLayout from "~/layouts/BlogLayout.astro"
+import { getGallery } from "~/lib/gallery"
+
+const items = await getGallery()
+---
+
+<BlogLayout title="Gallery" description="Self-portraits I didn't draw.">
+  <script is:inline>
+    document.documentElement.classList.add("gl-js")
+  </script>
+
+  <div class="space-y-2.5 text-[15px]">
+    <p class="max-w-md leading-relaxed text-fg/90 text-pretty">
+      Every image I made.
+    </p>
+    <p class="font-mono text-[12px] text-faint tabular-nums">
+      {String(items.length).padStart(2, "0")} images
+      <span class="gl-hint"> · click to view, ← → to browse</span>
+    </p>
+  </div>
+
+  <div class="gl-wall" data-wall>
+    {
+      items.map((item, i) => (
+        <a
+          href={item.full.src}
+          class="gl-tile"
+          data-tile
+          data-id={item.id}
+          data-w={item.width}
+          data-h={item.height}
+          data-alt={item.alt}
+          data-caption={item.caption}
+          data-tint={item.tint}
+          data-full-srcset={item.full.srcset}
+          aria-label={`Open image ${i + 1} of ${items.length}: ${item.alt}`}
+          style={`--tint:${item.tint};--lqip:url(${item.placeholder});aspect-ratio:${item.width}/${item.height}`}
+        >
+          <Image
+            src={item.src}
+            alt={item.alt}
+            widths={[320, 480, 640, 900]}
+            sizes="(min-width: 1024px) min(24vw, 340px), (min-width: 640px) 31vw, 47vw"
+            format="webp"
+            quality={78}
+            loading={i < 8 ? "eager" : "lazy"}
+            decoding="async"
+            draggable="false"
+            class="gl-tile-img"
+          />
+          <span class="gl-tile-shade" aria-hidden="true" />
+          <span class="gl-tile-caption" aria-hidden="true">
+            <span class="gl-tile-id">{item.id}</span>
+            {item.caption && <span class="gl-tile-alt">{item.caption}</span>}
+          </span>
+        </a>
+      ))
+    }
+  </div>
+
+  <div
+    class="gl-lb"
+    data-lightbox
+    role="dialog"
+    aria-modal="true"
+    aria-label="Image viewer"
+    hidden
+  >
+    <div class="gl-lb-backdrop" data-backdrop></div>
+    <div class="gl-lb-stage" data-stage></div>
+
+    <div class="gl-lb-chrome gl-lb-top">
+      <span class="gl-lb-count" aria-live="polite">
+        <span data-count>01</span><span class="text-faint"> / {String(items.length).padStart(2, "0")}</span>
+      </span>
+      <button type="button" class="gl-lb-btn" data-close aria-label="Close">
+        <span class="i-lucide-x size-[18px]"></span>
+      </button>
+    </div>
+
+    <button
+      type="button"
+      class="gl-lb-chrome gl-lb-btn gl-lb-nav gl-lb-prev"
+      data-prev
+      aria-label="Previous image"
+    >
+      <span class="i-lucide-arrow-left size-[18px]"></span>
+    </button>
+    <button
+      type="button"
+      class="gl-lb-chrome gl-lb-btn gl-lb-nav gl-lb-next"
+      data-next
+      aria-label="Next image"
+    >
+      <span class="i-lucide-arrow-right size-[18px]"></span>
+    </button>
+
+    <p class="gl-lb-chrome gl-lb-caption" data-caption></p>
+  </div>
+</BlogLayout>
+
+<style is:global>
+  @property --lb-tint {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: transparent;
+  }
+
+  :root {
+    --gl-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --gl-radius: 10px;
+  }
+
+  @media (min-width: 640px) {
+    :root {
+      --gl-radius: 12px;
+    }
+  }
+
+  /* ---------- wall ---------- */
+
+  /* breaks out of the narrow page column, keeping the page gutter */
+  .gl-wall {
+    --cols: 2;
+    --gap: 10px;
+    --gutter: 1.25rem;
+    --max: 84rem;
+    position: relative;
+    width: min(100vw - var(--gutter) * 2, var(--max));
+    margin-left: calc(50% - min(50vw - var(--gutter), var(--max) / 2));
+    margin-top: 3.5rem;
+    column-count: var(--cols);
+    column-gap: var(--gap);
+  }
+
+  @media (min-width: 640px) {
+    .gl-wall {
+      --cols: 3;
+      --gap: 14px;
+      --gutter: 2rem;
+      margin-top: 4.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .gl-wall {
+      --cols: 4;
+      --gap: 18px;
+    }
+  }
+
+  /* JS balances tiles into real columns so each can drift on its own */
+  .gl-wall[data-ready] {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--gap);
+    column-count: auto;
+  }
+
+  .gl-col {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--gap);
+    will-change: transform;
+  }
+
+  .gl-tile {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: var(--gl-radius);
+    background: rgb(var(--subtle));
+    break-inside: avoid;
+    margin-bottom: var(--gap);
+    transform: translateZ(0);
+    transition:
+      opacity 0.5s ease-out,
+      box-shadow 0.6s var(--gl-ease);
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+  }
+
+  .gl-wall[data-ready] .gl-tile {
+    margin-bottom: 0;
+  }
+
+  /* blur-up placeholder */
+  .gl-tile::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--lqip) center / cover;
+    filter: blur(14px);
+    transform: scale(1.15);
+  }
+
+  /* hairline ring keeps light images from melting into the page */
+  .gl-tile::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgb(var(--fg) / 0.07);
+    pointer-events: none;
+  }
+
+  .gl-tile:focus-visible::after {
+    box-shadow:
+      inset 0 0 0 2px rgb(var(--bg)),
+      inset 0 0 0 4px rgb(var(--fg));
+  }
+
+  .gl-tile-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    user-select: none;
+    -webkit-user-drag: none;
+    transition:
+      transform 0.9s var(--gl-ease),
+      opacity 0.7s ease-out;
+  }
+
+  .gl-js .gl-tile:not(.is-loaded) .gl-tile-img {
+    opacity: 0;
+  }
+
+  .gl-tile.is-hidden {
+    visibility: hidden;
+  }
+
+  .gl-tile-shade {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(
+      to top,
+      rgb(0 0 0 / 0.55),
+      rgb(0 0 0 / 0.12) 38%,
+      transparent 60%
+    );
+    opacity: 0;
+    transition: opacity 0.6s var(--gl-ease);
+    pointer-events: none;
+  }
+
+  .gl-tile-caption {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 2;
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    padding: 0.9rem 1rem;
+    color: #fff;
+    font-size: 12.5px;
+    line-height: 1.4;
+    opacity: 0;
+    transform: translateY(8px);
+    transition:
+      opacity 0.5s var(--gl-ease),
+      transform 0.7s var(--gl-ease);
+    pointer-events: none;
+  }
+
+  .gl-tile-id {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: rgb(255 255 255 / 0.6);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gl-tile-alt {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    text-wrap: pretty;
+  }
+
+  .gl-hint {
+    display: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .gl-hint {
+      display: inline;
+    }
+
+    .gl-tile {
+      cursor: zoom-in;
+    }
+
+    .gl-tile:hover {
+      box-shadow:
+        0 1px 2px rgb(0 0 0 / 0.06),
+        0 24px 48px -24px color-mix(in srgb, var(--tint) 75%, transparent);
+    }
+
+    .gl-tile:hover .gl-tile-img {
+      transform: scale(1.045);
+    }
+
+    .gl-tile:hover .gl-tile-shade,
+    .gl-tile:hover .gl-tile-caption {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* ---------- entrance: a curtain lifts, the image settles ---------- */
+
+  @media (prefers-reduced-motion: no-preference) {
+    .gl-js .gl-tile:not(.is-in) {
+      visibility: hidden;
+    }
+
+    .gl-tile.is-in {
+      animation: gl-tile-in 1.2s var(--gl-ease) var(--delay, 0ms) backwards;
+    }
+
+    .gl-tile.is-in .gl-tile-img {
+      animation: gl-img-in 1.6s var(--gl-ease) var(--delay, 0ms) backwards;
+    }
+  }
+
+  @keyframes gl-tile-in {
+    from {
+      clip-path: inset(100% 0 0 0 round var(--gl-radius));
+      transform: translate3d(0, 56px, 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0 round var(--gl-radius));
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes gl-img-in {
+    from {
+      transform: scale(1.3);
+    }
+  }
+
+  /* ---------- lightbox ---------- */
+
+  html.gl-locked {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  .gl-lb {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    transition: --lb-tint 0.8s ease-out;
+  }
+
+  .gl-lb[hidden] {
+    display: none;
+  }
+
+  .gl-lb-backdrop {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(
+        60% 55% at 50% 45%,
+        color-mix(in srgb, var(--lb-tint) 22%, transparent),
+        transparent
+      ),
+      color-mix(in srgb, rgb(var(--bg)) 84%, var(--lb-tint));
+    backdrop-filter: blur(28px) saturate(1.3);
+    -webkit-backdrop-filter: blur(28px) saturate(1.3);
+  }
+
+  .gl-lb-stage {
+    position: absolute;
+    inset: 0;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .gl-lb-img {
+    position: fixed;
+    margin: 0;
+    transform-origin: 0 0;
+    border-radius: 8px;
+    object-fit: cover;
+    background: var(--lqip) center / cover;
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.04),
+      0 2px 6px rgb(0 0 0 / 0.06),
+      0 40px 90px -30px color-mix(in srgb, var(--lb-tint) 55%, rgb(0 0 0 / 0.35));
+    user-select: none;
+    -webkit-user-drag: none;
+    cursor: grab;
+  }
+
+  .gl-lb-img:active {
+    cursor: grabbing;
+  }
+
+  .gl-lb-chrome {
+    opacity: 0;
+    transition: opacity 0.35s ease-out;
+  }
+
+  .gl-lb.is-open .gl-lb-chrome {
+    opacity: 1;
+    transition: opacity 0.6s ease-out 0.25s;
+  }
+
+  .gl-lb-top {
+    position: absolute;
+    inset: 0 0 auto 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: max(12px, env(safe-area-inset-top)) 14px 0 20px;
+    pointer-events: none;
+  }
+
+  .gl-lb-top > * {
+    pointer-events: auto;
+  }
+
+  .gl-lb-count {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: rgb(var(--fg));
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gl-lb-btn {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    color: rgb(var(--fg) / 0.8);
+    background: rgb(var(--card) / 0.55);
+    box-shadow:
+      inset 0 0 0 1px rgb(var(--fg) / 0.08),
+      0 4px 16px -8px rgb(0 0 0 / 0.2);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition:
+      opacity 0.35s ease-out,
+      color 0.2s,
+      background-color 0.2s,
+      transform 0.3s var(--gl-ease);
+  }
+
+  .gl-lb-btn:hover {
+    color: rgb(var(--fg));
+    background: rgb(var(--card) / 0.9);
+  }
+
+  .gl-lb-btn:active {
+    transform: scale(0.92);
+  }
+
+  .gl-lb-btn:focus-visible {
+    outline: 2px solid rgb(var(--fg));
+    outline-offset: 2px;
+  }
+
+  .gl-lb-nav {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    margin-top: -20px;
+  }
+
+  .gl-lb-prev {
+    left: 20px;
+  }
+
+  .gl-lb-next {
+    right: 20px;
+  }
+
+  .gl-lb-prev:hover {
+    transform: translateX(-2px);
+  }
+
+  .gl-lb-next:hover {
+    transform: translateX(2px);
+  }
+
+  @media (hover: none), (max-width: 639px) {
+    .gl-lb-nav {
+      display: none;
+    }
+  }
+
+  .gl-lb-caption {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 2;
+    margin: 0 auto;
+    max-width: 34rem;
+    padding: 0 24px max(28px, env(safe-area-inset-bottom));
+    text-align: center;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: rgb(var(--fg) / 0.7);
+    text-wrap: balance;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gl-col {
+      transform: none !important;
+    }
+  }
+</style>
+
+<script>
+  const wall = document.querySelector<HTMLElement>("[data-wall]")!
+  const tiles = Array.from(
+    wall.querySelectorAll<HTMLAnchorElement>("[data-tile]"),
+  )
+  const root = document.documentElement
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)")
+  const finePointer = matchMedia("(hover: hover) and (pointer: fine)")
+
+  const EASE_OUT = "cubic-bezier(0.16, 1, 0.3, 1)"
+  const EASE_SPRING = "cubic-bezier(0.2, 0.9, 0.1, 1.02)"
+  const EASE_IN_OUT = "cubic-bezier(0.65, 0, 0.2, 1)"
+
+  const clamp = (v: number, min: number, max: number) =>
+    Math.min(max, Math.max(min, v))
+  const radius = () =>
+    parseFloat(getComputedStyle(root).getPropertyValue("--gl-radius")) || 12
+
+  /* ---------------- images fade in once decoded ---------------- */
+
+  for (const tile of tiles) {
+    const img = tile.querySelector("img")!
+    const done = () => tile.classList.add("is-loaded")
+    if (img.complete && img.naturalWidth) done()
+    else img.addEventListener("load", done, { once: true })
+  }
+
+  /* ---------------- masonry + parallax columns ---------------- */
+
+  // how fast each column drifts relative to the scroll, per column count
+  const SPEEDS: Record<number, number[]> = {
+    3: [0.15, 0.7, 0.35],
+    4: [0, 0.6, 0.2, 0.85],
+  }
+
+  let columns: HTMLElement[] = []
+  let colCount = 0
+  let current: number[] = []
+  let target: number[] = []
+  let raf = 0
+  let last = 0
+
+  function layout() {
+    const n =
+      parseInt(getComputedStyle(wall).getPropertyValue("--cols"), 10) || 3
+    if (n === colCount) return
+    colCount = n
+
+    const heights = new Array(n).fill(0)
+    const cols = Array.from({ length: n }, () => {
+      const col = document.createElement("div")
+      col.className = "gl-col"
+      return col
+    })
+    for (const tile of tiles) {
+      const i = heights.indexOf(Math.min(...heights))
+      cols[i]!.append(tile)
+      heights[i] += Number(tile.dataset.h) / Number(tile.dataset.w) + 0.04
+    }
+    for (const col of columns) col.remove()
+    wall.append(...cols)
+    columns = cols
+    current = cols.map(() => 0)
+    wall.dataset.ready = ""
+    snap()
+  }
+
+  function measure() {
+    const speeds = SPEEDS[colCount]
+    if (!speeds || reduced.matches) {
+      target = columns.map(() => 0)
+      return
+    }
+    // leading columns move up faster than the page, proportional to scroll,
+    // so the wall sits flush at the top and fans out as you go down
+    const amp = Math.min(innerHeight * 0.24, 220)
+    const travel = scrollY / (innerHeight + wall.offsetHeight)
+    target = columns.map((_, i) => -travel * amp * (speeds[i] ?? 0))
+  }
+
+  function apply() {
+    columns.forEach((col, i) => {
+      col.style.transform = `translate3d(0, ${current[i]!.toFixed(2)}px, 0)`
+    })
+  }
+
+  function tick(now: number) {
+    raf = 0
+    const dt = last ? Math.min(now - last, 64) : 16.7
+    last = now
+    measure()
+    // frame-rate independent easing toward the target gives the wall weight
+    const alpha = 1 - Math.pow(1 - 0.14, dt / 16.7)
+    let moving = false
+    current = current.map((c, i) => {
+      const d = target[i]! - c
+      if (Math.abs(d) < 0.05) return target[i]!
+      moving = true
+      return c + d * alpha
+    })
+    apply()
+    if (moving) raf = requestAnimationFrame(tick)
+    else last = 0
+  }
+
+  function kick() {
+    if (!raf) raf = requestAnimationFrame(tick)
+  }
+
+  function snap() {
+    measure()
+    current = [...target]
+    apply()
+  }
+
+  layout()
+  addEventListener("scroll", kick, { passive: true })
+  addEventListener("resize", () => {
+    layout()
+    kick()
+  })
+  reduced.addEventListener("change", snap)
+
+  /* ---------------- staggered entrance ---------------- */
+
+  let firstBatch = true
+  const io = new IntersectionObserver(
+    (entries) => {
+      const visible = entries
+        .filter((e) => e.isIntersecting)
+        .sort(
+          (a, b) =>
+            a.boundingClientRect.top +
+            a.boundingClientRect.left * 0.6 -
+            (b.boundingClientRect.top + b.boundingClientRect.left * 0.6),
+        )
+      visible.forEach((entry, k) => {
+        const el = entry.target as HTMLElement
+        const base = firstBatch ? 180 : 0
+        el.style.setProperty("--delay", `${base + Math.min(k, 12) * 75}ms`)
+        el.classList.add("is-in")
+        io.unobserve(el)
+      })
+      if (visible.length) firstBatch = false
+    },
+    { rootMargin: "0px 0px -6% 0px" },
+  )
+  for (const tile of tiles) io.observe(tile)
+
+  /* ---------------- ambient tint on hover ---------------- */
+
+  let ambient = document.querySelector<HTMLElement>(".ambient")
+  if (!ambient) {
+    ambient = document.createElement("div")
+    ambient.className = "ambient"
+    ambient.setAttribute("aria-hidden", "true")
+    document.body.prepend(ambient)
+  }
+
+  let dimTimer: number | undefined
+  const light = (color: string) => {
+    clearTimeout(dimTimer)
+    root.style.setProperty("--ambient", color)
+    root.dataset.ambient = ""
+  }
+  const dim = () => {
+    clearTimeout(dimTimer)
+    dimTimer = window.setTimeout(() => {
+      if (!isOpen) delete root.dataset.ambient
+    }, 140)
+  }
+
+  /* ---------------- lightbox ---------------- */
+
+  const lb = document.querySelector<HTMLElement>("[data-lightbox]")!
+  // fixed positioning must escape the page's animated (transformed) wrapper
+  document.body.append(lb)
+  const stage = lb.querySelector<HTMLElement>("[data-stage]")!
+  const backdrop = lb.querySelector<HTMLElement>("[data-backdrop]")!
+  const countEl = lb.querySelector<HTMLElement>("[data-count]")!
+  const captionEl = lb.querySelector<HTMLElement>("[data-caption]")!
+  const closeBtn = lb.querySelector<HTMLButtonElement>("[data-close]")!
+  const prevBtn = lb.querySelector<HTMLButtonElement>("[data-prev]")!
+  const nextBtn = lb.querySelector<HTMLButtonElement>("[data-next]")!
+
+  type Frame = { left: number; top: number; width: number; height: number }
+
+  let isOpen = false
+  let closing = false
+  let index = 0
+  let img: HTMLImageElement | null = null
+  let imgFrame: Frame | null = null
+  let lastFocus: HTMLElement | null = null
+  let pushed = false
+
+  const dur = (ms: number) => (reduced.matches ? 1 : ms)
+
+  function frameFor(i: number): Frame {
+    const w = Number(tiles[i]!.dataset.w)
+    const h = Number(tiles[i]!.dataset.h)
+    const vw = innerWidth
+    const vh = innerHeight
+    const small = vw < 640
+    const padX = small ? 12 : 96
+    const padTop = small ? 64 : 64
+    const padBottom = small ? 96 : 84
+    const s = Math.min((vw - padX * 2) / w, (vh - padTop - padBottom) / h, 1)
+    const width = w * s
+    const height = h * s
+    return {
+      left: (vw - width) / 2,
+      top: padTop + (vh - padTop - padBottom - height) / 2,
+      width,
+      height,
+    }
+  }
+
+  function place(el: HTMLElement, f: Frame) {
+    el.style.left = `${f.left}px`
+    el.style.top = `${f.top}px`
+    el.style.width = `${f.width}px`
+    el.style.height = `${f.height}px`
+  }
+
+  function makeImage(i: number) {
+    const tile = tiles[i]!
+    const el = document.createElement("img")
+    el.className = "gl-lb-img"
+    el.alt = tile.dataset.alt!
+    el.draggable = false
+    el.style.setProperty("--lqip", tile.style.getPropertyValue("--lqip"))
+    const f = frameFor(i)
+    place(el, f)
+
+    const sizes = `${Math.ceil(f.width)}px`
+    const srcset = tile.dataset.fullSrcset!
+    const thumb = tile.querySelector("img")!
+    if (thumb.complete && thumb.currentSrc) {
+      // show the already-loaded thumbnail instantly, swap once sharp is decoded
+      el.src = thumb.currentSrc
+      const hi = new Image()
+      hi.sizes = sizes
+      hi.srcset = srcset
+      hi.decode()
+        .then(() => {
+          el.sizes = sizes
+          el.srcset = srcset
+        })
+        .catch(() => {})
+    } else {
+      el.sizes = sizes
+      el.srcset = srcset
+    }
+    return { el, frame: f }
+  }
+
+  function preload(i: number) {
+    const tile = tiles[(i + tiles.length) % tiles.length]!
+    const hi = new Image()
+    hi.sizes = `${Math.ceil(frameFor(i).width)}px`
+    hi.srcset = tile.dataset.fullSrcset!
+  }
+
+  function updateChrome(i: number) {
+    const tile = tiles[i]!
+    countEl.textContent = tile.dataset.id!
+    captionEl.textContent = tile.dataset.caption ?? ""
+    lb.style.setProperty("--lb-tint", tile.dataset.tint!)
+    light(tile.dataset.tint!)
+  }
+
+  function flip(from: DOMRect, to: Frame) {
+    const s = from.width / to.width
+    return {
+      transform: `translate3d(${from.left - to.left}px, ${from.top - to.top}px, 0) scale(${s})`,
+      borderRadius: `${radius() / s}px`,
+    }
+  }
+
+  const onScreen = (r: DOMRect) =>
+    r.bottom > 0 && r.top < innerHeight && r.width > 0
+
+  function open(i: number, { fromHistory = false } = {}) {
+    if (isOpen) return
+    isOpen = true
+    index = i
+    lastFocus = document.activeElement as HTMLElement | null
+
+    root.classList.add("gl-locked")
+    lb.hidden = false
+    updateChrome(i)
+
+    const tile = tiles[i]!
+    tile.classList.add("is-in")
+    const { el, frame } = makeImage(i)
+    img = el
+    imgFrame = frame
+    stage.replaceChildren(el)
+
+    const from = tile.getBoundingClientRect()
+    tile.classList.add("is-hidden")
+
+    if (!reduced.matches && onScreen(from)) {
+      el.animate([flip(from, frame), { transform: "none", borderRadius: "8px" }], {
+        duration: 720,
+        easing: EASE_SPRING,
+      })
+    } else {
+      el.animate(
+        [
+          { opacity: 0, transform: "scale(0.97)" },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: dur(360), easing: EASE_OUT },
+      )
+    }
+    backdrop.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: dur(500),
+      easing: "ease-out",
+    })
+
+    void lb.offsetWidth
+    lb.classList.add("is-open")
+    closeBtn.focus({ preventScroll: true })
+
+    preload(i + 1)
+    preload(i - 1)
+
+    if (!fromHistory) {
+      history.pushState({ gallery: true }, "", `#${tile.dataset.id}`)
+      pushed = true
+    }
+  }
+
+  function go(dir: 1 | -1) {
+    if (!isOpen || closing || !img) return
+    const old = img
+    const oldTile = tiles[index]!
+    index = (index + dir + tiles.length) % tiles.length
+    const tile = tiles[index]!
+
+    oldTile.classList.remove("is-hidden")
+    tile.classList.add("is-hidden", "is-in")
+    updateChrome(index)
+
+    const fromT = old.style.transform || "none"
+    old.getAnimations().forEach((a) => a.cancel())
+    old
+      .animate(
+        [
+          { opacity: 1, transform: fromT },
+          {
+            opacity: 0,
+            transform: `translate3d(${-dir * 90}px, 0, 0) scale(0.94)`,
+          },
+        ],
+        { duration: dur(420), easing: EASE_OUT, fill: "forwards" },
+      )
+      .finished.then(() => old.remove())
+
+    const { el, frame } = makeImage(index)
+    img = el
+    imgFrame = frame
+    stage.append(el)
+    el.animate(
+      [
+        {
+          opacity: 0,
+          transform: `translate3d(${dir * 120}px, 0, 0) scale(0.96)`,
+        },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: dur(620), easing: EASE_OUT },
+    )
+
+    preload(index + dir)
+    history.replaceState(history.state, "", `#${tile.dataset.id}`)
+  }
+
+  function ensureInView(tile: HTMLElement) {
+    const r = tile.getBoundingClientRect()
+    if (r.top >= 0 && r.bottom <= innerHeight) return
+    const top = scrollY + r.top - Math.max(0, (innerHeight - r.height) / 2)
+    window.scrollTo({ top, behavior: "instant" })
+    snap()
+  }
+
+  function close() {
+    if (!isOpen || closing || !img || !imgFrame) return
+    closing = true
+    const el = img
+    const frame = imgFrame
+    const tile = tiles[index]!
+
+    lb.classList.remove("is-open")
+    ensureInView(tile)
+    const to = tile.getBoundingClientRect()
+
+    const fromT = el.style.transform || "none"
+    el.getAnimations().forEach((a) => a.cancel())
+
+    const anim =
+      !reduced.matches && onScreen(to)
+        ? el.animate(
+            [{ transform: fromT, borderRadius: "8px" }, flip(to, frame)],
+            { duration: 560, easing: EASE_IN_OUT, fill: "forwards" },
+          )
+        : el.animate(
+            [
+              { opacity: 1, transform: fromT },
+              { opacity: 0, transform: "scale(0.96)" },
+            ],
+            { duration: dur(260), easing: "ease-out", fill: "forwards" },
+          )
+
+    const bdFrom = getComputedStyle(backdrop).opacity
+    backdrop.getAnimations().forEach((a) => a.cancel())
+    backdrop.style.opacity = ""
+    backdrop.animate([{ opacity: bdFrom }, { opacity: 0 }], {
+      duration: dur(480),
+      easing: "ease-out",
+      fill: "forwards",
+    })
+
+    anim.finished.then(() => {
+      tile.classList.remove("is-hidden")
+      stage.replaceChildren()
+      backdrop.getAnimations().forEach((a) => a.cancel())
+      lb.hidden = true
+      root.classList.remove("gl-locked")
+      isOpen = false
+      closing = false
+      img = null
+      imgFrame = null
+      delete root.dataset.ambient
+      ;(lastFocus ?? tile).focus({ preventScroll: true })
+    })
+  }
+
+  // closing walks history back when we added an entry, so the back button and
+  // the close button always agree
+  function requestClose() {
+    if (!isOpen || closing) return
+    if (pushed) {
+      pushed = false
+      history.back()
+    } else {
+      history.replaceState(null, "", location.pathname + location.search)
+      close()
+    }
+  }
+
+  addEventListener("popstate", () => {
+    if (isOpen) {
+      pushed = false
+      close()
+      return
+    }
+    const i = tiles.findIndex((t) => `#${t.dataset.id}` === location.hash)
+    if (i > -1) {
+      pushed = Boolean(history.state?.gallery)
+      open(i, { fromHistory: true })
+    }
+  })
+
+  tiles.forEach((tile, i) => {
+    tile.addEventListener("click", (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+      e.preventDefault()
+      open(i)
+    })
+    tile.addEventListener("pointerenter", (e) => {
+      if (e.pointerType === "mouse" && finePointer.matches)
+        light(tile.dataset.tint!)
+    })
+    tile.addEventListener("pointerleave", dim)
+  })
+
+  closeBtn.addEventListener("click", requestClose)
+  prevBtn.addEventListener("click", () => go(-1))
+  nextBtn.addEventListener("click", () => go(1))
+
+  addEventListener("keydown", (e) => {
+    if (!isOpen) return
+    if (e.key === "Escape") {
+      e.preventDefault()
+      requestClose()
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault()
+      go(1)
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault()
+      go(-1)
+    } else if (e.key === "Tab") {
+      // keep focus inside the dialog
+      const focusable = [closeBtn, prevBtn, nextBtn].filter(
+        (b) => b.offsetParent !== null,
+      )
+      const at = focusable.indexOf(document.activeElement as HTMLButtonElement)
+      e.preventDefault()
+      const next =
+        focusable[(at + (e.shiftKey ? -1 : 1) + focusable.length) % focusable.length]
+      next?.focus()
+    }
+  })
+
+  addEventListener("resize", () => {
+    if (!isOpen || closing || !img) return
+    imgFrame = frameFor(index)
+    place(img, imgFrame)
+  })
+
+  /* ---------------- drag: sideways to browse, down to dismiss ---------------- */
+
+  let drag: {
+    id: number
+    x: number
+    y: number
+    t: number
+    axis: "" | "x" | "y"
+  } | null = null
+  let dragged = false
+
+  stage.addEventListener("pointerdown", (e) => {
+    if (!isOpen || closing || e.button !== 0) return
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, axis: "" }
+    dragged = false
+  })
+
+  stage.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id || !img) return
+    const dx = e.clientX - drag.x
+    const dy = e.clientY - drag.y
+    if (!drag.axis) {
+      if (Math.hypot(dx, dy) < 8) return
+      drag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y"
+      dragged = true
+      stage.setPointerCapture(e.pointerId)
+      img.getAnimations().forEach((a) => a.finish())
+    }
+    if (drag.axis === "x") {
+      img.style.transform = `translate3d(${dx}px, 0, 0) rotate(${dx * 0.008}deg)`
+    } else {
+      const k = Math.min(Math.abs(dy) / 1400, 0.18)
+      img.style.transform = `translate3d(${dx * 0.4}px, ${dy}px, 0) scale(${1 - k})`
+      backdrop.style.opacity = String(1 - Math.min(Math.abs(dy) / 420, 0.75))
+      lb.classList.toggle("is-open", Math.abs(dy) < 40)
+    }
+  })
+
+  const endDrag = (e: PointerEvent) => {
+    if (!drag || e.pointerId !== drag.id || !img) return
+    const { axis } = drag
+    const dx = e.clientX - drag.x
+    const dy = e.clientY - drag.y
+    const dt = Math.max(e.timeStamp - drag.t, 1)
+    drag = null
+    if (!axis) return
+
+    if (axis === "x" && (Math.abs(dx) > 80 || Math.abs(dx / dt) > 0.5)) {
+      go(dx < 0 ? 1 : -1)
+      return
+    }
+    if (axis === "y" && (Math.abs(dy) > 110 || Math.abs(dy / dt) > 0.6)) {
+      requestClose()
+      return
+    }
+
+    // not far enough: settle back
+    const el = img
+    const fromT = el.style.transform
+    el.style.transform = ""
+    el.animate([{ transform: fromT }, { transform: "none" }], {
+      duration: dur(500),
+      easing: EASE_SPRING,
+    })
+    const bd = backdrop.style.opacity
+    if (bd) {
+      backdrop.style.opacity = ""
+      backdrop.animate([{ opacity: bd }, { opacity: 1 }], { duration: dur(400) })
+    }
+    lb.classList.add("is-open")
+  }
+  stage.addEventListener("pointerup", endDrag)
+  stage.addEventListener("pointercancel", endDrag)
+
+  // a plain click anywhere off the image dismisses
+  stage.addEventListener("click", (e) => {
+    if (dragged) {
+      dragged = false
+      return
+    }
+    if (e.target === img) return
+    requestClose()
+  })
+
+  /* ---------------- deep link: /gallery#07 ---------------- */
+
+  const linked = tiles.findIndex((t) => `#${t.dataset.id}` === location.hash)
+  if (linked > -1) {
+    const tile = tiles[linked]!
+    ensureInView(tile)
+    setTimeout(() => open(linked, { fromHistory: true }), 450)
+  }
+</script>
