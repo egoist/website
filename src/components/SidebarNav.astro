@@ -1,6 +1,7 @@
 ---
 import { Image } from "astro:assets"
 import avatar from "~/assets/avatar.jpeg"
+import { site } from "~/config"
 import { cn } from "~/lib/utils"
 
 const nav = [
@@ -15,16 +16,17 @@ const isActive = (href: string) =>
   Astro.url.pathname === href || Astro.url.pathname === `${href}/`
 ---
 
-<header class="flex items-center justify-between gap-4 text-sm">
-  <a href="/" class="group flex items-center gap-2.5 font-medium">
+<header class="mnav-header flex items-center justify-between gap-4 text-sm" data-mnav-header>
+  <a href="/" class="group flex shrink-0 items-center gap-2.5 font-medium" data-mnav-brand>
     <Image
       src={avatar}
-      class="size-6 rounded-full grayscale transition duration-300 group-hover:grayscale-0"
+      class="mnav-avatar size-6 rounded-full grayscale transition duration-500 ease-out group-hover:grayscale-0"
       alt="egoist"
     />
     <span>EGOIST</span>
   </a>
-  <nav class="flex items-center gap-3.5 sm:gap-5">
+
+  <nav class="hidden items-center gap-5 sm:flex" aria-label="Primary">
     {
       nav.map((item) => (
         <a
@@ -39,4 +41,749 @@ const isActive = (href: string) =>
       ))
     }
   </nav>
+
+  <button
+    type="button"
+    class="mnav-trigger sm:hidden"
+    data-mnav-toggle
+    aria-expanded="false"
+    aria-controls="mobile-nav"
+    aria-label="Open menu"
+  >
+    <span class="mnav-trigger-label" aria-hidden="true">
+      <span class="mnav-trigger-word mnav-trigger-word--open">Menu</span>
+      <span class="mnav-trigger-word mnav-trigger-word--close">Close</span>
+    </span>
+    <span class="mnav-trigger-icon" aria-hidden="true">
+      <span class="mnav-bar mnav-bar--top"></span>
+      <span class="mnav-bar mnav-bar--bot"></span>
+    </span>
+  </button>
 </header>
+
+<div
+  id="mobile-nav"
+  class="mnav sm:hidden"
+  data-mnav
+  role="dialog"
+  aria-modal="true"
+  aria-label="Navigation"
+  hidden
+>
+  <div class="mnav-inner" data-mnav-inner>
+    <nav class="mnav-list" aria-label="Mobile navigation" style={`--n:${nav.length - 1}`}>
+      <span class="mnav-rule" style="--i:0" aria-hidden="true"></span>
+      {
+        nav.map((item, i) => {
+          const active = isActive(item.href)
+          const isExternalLike = item.href.endsWith(".xml")
+          return (
+            <div class="mnav-row" style={`--i:${i}`}>
+              <a
+                href={item.href}
+                class={cn("mnav-link", active && "is-active")}
+                aria-current={active ? "page" : undefined}
+                data-mnav-link
+              >
+                <span class="flex min-w-0 items-baseline gap-4">
+                  <span class="mnav-index" aria-hidden="true">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span class="mnav-label-mask">
+                    <span class="mnav-label">{item.label}</span>
+                  </span>
+                </span>
+                <span class="mnav-meta" aria-hidden="true">
+                  {active ? (
+                    <span class="mnav-dot" />
+                  ) : (
+                    <span
+                      class={cn(
+                        "mnav-arrow size-[18px]",
+                        isExternalLike
+                          ? "i-lucide-arrow-up-right"
+                          : "i-lucide-arrow-right",
+                      )}
+                    />
+                  )}
+                </span>
+              </a>
+              <span class="mnav-rule" style={`--i:${i + 1}`} aria-hidden="true"></span>
+            </div>
+          )
+        })
+      }
+    </nav>
+
+    <div class="mnav-footer">
+      <div class="flex items-center gap-5 text-[13px] text-muted">
+        <a
+          href={`https://github.com/${site.github}`}
+          class="py-1 transition-colors hover:text-fg"
+        >
+          GitHub
+        </a>
+        <a
+          href={`https://x.com/${site.twitter}`}
+          class="py-1 transition-colors hover:text-fg"
+        >
+          X
+        </a>
+        <a
+          href={`mailto:${site.email}`}
+          class="py-1 transition-colors hover:text-fg"
+        >
+          Email
+        </a>
+      </div>
+      <span class="font-mono text-[11px] text-faint">egoist.dev</span>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  :root {
+    --mnav-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --mnav-spring: cubic-bezier(0.22, 1.18, 0.36, 1);
+  }
+
+  html.mnav-locked {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  /* elevate header cleanly above the blooming overlay while active */
+  .mnav-header {
+    position: relative;
+  }
+
+  .mnav-header.is-elevated {
+    z-index: 55;
+  }
+
+  .mnav-header.is-open .mnav-avatar {
+    filter: grayscale(0);
+    transform: scale(1.06);
+  }
+
+  /* ---------- morphing trigger pill ---------- */
+
+  .mnav-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 11px 0 13px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: rgb(var(--fg));
+    background: rgb(var(--card) / 0.72);
+    box-shadow:
+      inset 0 0 0 1px rgb(var(--fg) / 0.1),
+      0 1px 2px rgb(0 0 0 / 0.04);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color 0.38s var(--mnav-ease),
+      color 0.38s var(--mnav-ease),
+      box-shadow 0.38s var(--mnav-ease),
+      transform 0.25s var(--mnav-ease);
+  }
+
+  .mnav-trigger:active {
+    transform: scale(0.94);
+  }
+
+  .mnav-trigger:focus-visible {
+    outline: 2px solid rgb(var(--fg));
+    outline-offset: 2px;
+  }
+
+  .mnav-trigger[aria-expanded="true"] {
+    background: rgb(var(--fg));
+    color: rgb(var(--bg));
+    box-shadow:
+      inset 0 0 0 1px rgb(var(--fg) / 0.12),
+      0 8px 24px -10px rgb(0 0 0 / 0.35);
+  }
+
+  /* vertical slot-flip text (Menu <-> Close) */
+  .mnav-trigger-label {
+    position: relative;
+    display: grid;
+    overflow: hidden;
+    height: 18px;
+    line-height: 18px;
+  }
+
+  .mnav-trigger-word {
+    grid-area: 1 / 1;
+    transition:
+      transform 0.48s var(--mnav-ease),
+      opacity 0.32s ease,
+      filter 0.32s ease;
+  }
+
+  .mnav-trigger-word--open {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    filter: blur(0);
+  }
+
+  .mnav-trigger-word--close {
+    transform: translate3d(0, 110%, 0);
+    opacity: 0;
+    filter: blur(3px);
+  }
+
+  .mnav-trigger[aria-expanded="true"] .mnav-trigger-word--open {
+    transform: translate3d(0, -110%, 0);
+    opacity: 0;
+    filter: blur(3px);
+  }
+
+  .mnav-trigger[aria-expanded="true"] .mnav-trigger-word--close {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    filter: blur(0);
+  }
+
+  /* two-line asymmetric bars morphing into a crisp X */
+  .mnav-trigger-icon {
+    position: relative;
+    display: block;
+    width: 14px;
+    height: 14px;
+  }
+
+  .mnav-bar {
+    position: absolute;
+    left: 1px;
+    right: 1px;
+    top: 50%;
+    height: 1.5px;
+    margin-top: -0.75px;
+    border-radius: 999px;
+    background: currentColor;
+    transform-origin: center;
+    transition: transform 0.5s var(--mnav-spring);
+  }
+
+  .mnav-bar--top {
+    transform: translate3d(0, -3px, 0);
+  }
+
+  .mnav-bar--bot {
+    transform: translate3d(1.7px, 3px, 0) scaleX(0.72);
+  }
+
+  .mnav-trigger[aria-expanded="true"] .mnav-bar--top {
+    transform: translate3d(0, 0, 0) rotate(45deg);
+  }
+
+  .mnav-trigger[aria-expanded="true"] .mnav-bar--bot {
+    transform: translate3d(0, 0, 0) rotate(-45deg) scaleX(1);
+  }
+
+  /* ---------- fullscreen frosted overlay ---------- */
+
+  .mnav {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    background: rgb(var(--bg) / 0.86);
+    backdrop-filter: blur(28px) saturate(1.45);
+    -webkit-backdrop-filter: blur(28px) saturate(1.45);
+    touch-action: pan-y;
+    will-change: clip-path;
+  }
+
+  .mnav[hidden] {
+    display: none;
+  }
+
+  /* subtle ambient sheen radiating from the trigger corner */
+  .mnav::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        85% 50% at var(--ox, 90%) var(--oy, 6%),
+        rgb(var(--fg) / 0.055),
+        transparent 68%
+      ),
+      radial-gradient(
+        60% 45% at 15% 92%,
+        rgb(var(--fg) / 0.03),
+        transparent 70%
+      );
+  }
+
+  .mnav-inner {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 36rem;
+    margin: 0 auto;
+    padding: calc(var(--mnav-top, 5.5rem) + 2rem) 1.25rem
+      max(2rem, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* ---------- kinetic link rows ---------- */
+
+  .mnav-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mnav-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.05rem 0.25rem;
+    color: rgb(var(--fg) / 0.72);
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      color 0.25s ease,
+      transform 0.25s var(--mnav-ease);
+  }
+
+  .mnav-link.is-active,
+  .mnav-link:hover,
+  .mnav-link:focus-visible {
+    color: rgb(var(--fg));
+  }
+
+  .mnav-link:active {
+    transform: scale(0.985);
+  }
+
+  .mnav-link:focus-visible {
+    outline: none;
+  }
+
+  .mnav-link:focus-visible .mnav-label {
+    text-decoration: underline;
+    text-decoration-color: rgb(var(--muted));
+    text-underline-offset: 6px;
+  }
+
+  .mnav-index {
+    width: 1.5rem;
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: rgb(var(--faint));
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+    transition:
+      opacity 0.18s ease,
+      transform 0.2s cubic-bezier(0.4, 0, 1, 1);
+    transition-delay: calc((var(--n) - var(--i)) * 14ms);
+  }
+
+  .mnav-label-mask {
+    display: block;
+    overflow: hidden;
+    padding-block: 0.12em;
+    margin-block: -0.12em;
+  }
+
+  .mnav-label {
+    display: inline-block;
+    font-size: clamp(1.65rem, 7vw, 2rem);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    opacity: 0;
+    filter: blur(4px);
+    transform: translate3d(0, 115%, 0) rotate(1.8deg);
+    transform-origin: left bottom;
+    transition:
+      transform 0.22s cubic-bezier(0.4, 0, 1, 1),
+      opacity 0.18s ease,
+      filter 0.18s ease;
+    transition-delay: calc((var(--n) - var(--i)) * 16ms);
+  }
+
+  .mnav-meta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    opacity: 0;
+    transform: translate3d(-8px, 0, 0);
+    transition:
+      opacity 0.18s ease,
+      transform 0.2s cubic-bezier(0.4, 0, 1, 1);
+    transition-delay: calc((var(--n) - var(--i)) * 14ms);
+  }
+
+  .mnav-arrow {
+    color: rgb(var(--faint));
+    transition:
+      color 0.25s ease,
+      transform 0.35s var(--mnav-ease);
+  }
+
+  .mnav-link:hover .mnav-arrow,
+  .mnav-link:active .mnav-arrow {
+    color: rgb(var(--fg));
+    transform: translate3d(3px, 0, 0);
+  }
+
+  .mnav-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: rgb(var(--fg));
+    box-shadow: 0 0 0 4px rgb(var(--fg) / 0.1);
+  }
+
+  /* hairlines draw across left-to-right */
+  .mnav-rule {
+    display: block;
+    height: 1px;
+    background: rgb(var(--line));
+    transform-origin: left center;
+    transform: scaleX(0);
+    opacity: 0;
+    transition:
+      transform 0.2s ease-in,
+      opacity 0.16s ease;
+    transition-delay: 0ms;
+  }
+
+  /* footer strip */
+  .mnav-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 2.5rem;
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+    transition:
+      opacity 0.18s ease,
+      transform 0.2s ease-in;
+    transition-delay: 0ms;
+  }
+
+  /* ---------- open state staggered choreography ---------- */
+
+  .mnav.is-open .mnav-rule {
+    transform: scaleX(1);
+    opacity: 1;
+    transition:
+      transform 0.72s var(--mnav-ease),
+      opacity 0.4s ease;
+    transition-delay: calc(65ms + var(--i) * 46ms);
+  }
+
+  .mnav.is-open .mnav-index {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition:
+      opacity 0.5s ease,
+      transform 0.6s var(--mnav-ease);
+    transition-delay: calc(95ms + var(--i) * 50ms);
+  }
+
+  .mnav.is-open .mnav-label {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    transition:
+      transform 0.68s var(--mnav-ease),
+      opacity 0.45s ease,
+      filter 0.55s var(--mnav-ease);
+    transition-delay: calc(85ms + var(--i) * 52ms);
+  }
+
+  .mnav.is-open .mnav-meta {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition:
+      opacity 0.5s ease,
+      transform 0.6s var(--mnav-ease);
+    transition-delay: calc(130ms + var(--i) * 52ms);
+  }
+
+  .mnav.is-open .mnav-footer {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition:
+      opacity 0.55s ease,
+      transform 0.65s var(--mnav-ease);
+    transition-delay: 360ms;
+  }
+
+  @media (min-width: 640px) {
+    .mnav-trigger,
+    .mnav {
+      display: none !important;
+    }
+  }
+
+  /* ---------- reduced motion ---------- */
+
+  @media (prefers-reduced-motion: reduce) {
+    .mnav,
+    .mnav-trigger,
+    .mnav-trigger-word,
+    .mnav-bar,
+    .mnav-index,
+    .mnav-label,
+    .mnav-meta,
+    .mnav-rule,
+    .mnav-footer,
+    .mnav-avatar {
+      transition-duration: 0.01ms !important;
+      transition-delay: 0ms !important;
+      filter: none !important;
+    }
+
+    .mnav-label {
+      transform: none;
+    }
+
+    .mnav-index,
+    .mnav-meta,
+    .mnav-footer {
+      transform: none;
+    }
+
+    .mnav-rule {
+      transform: scaleX(1);
+    }
+  }
+</style>
+
+<script>
+  const header = document.querySelector<HTMLElement>("[data-mnav-header]")
+  const toggle = document.querySelector<HTMLButtonElement>("[data-mnav-toggle]")
+  const brand = document.querySelector<HTMLAnchorElement>("[data-mnav-brand]")
+  const overlay = document.querySelector<HTMLElement>("[data-mnav]")
+  const inner = document.querySelector<HTMLElement>("[data-mnav-inner]")
+
+  if (header && toggle && overlay && inner) {
+    const root = document.documentElement
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)")
+    const desktopMq = matchMedia("(min-width: 640px)")
+
+    const EASE_OPEN = "cubic-bezier(0.16, 1, 0.3, 1)"
+    const EASE_CLOSE = "cubic-bezier(0.32, 0.72, 0, 1)"
+
+    let isOpen = false
+    let clipAnim: Animation | null = null
+    let seq = 0
+
+    const bgRegions = () =>
+      Array.from(document.querySelectorAll<HTMLElement>("main, body > div > footer"))
+
+    function measureOrigin() {
+      const btnRect = toggle!.getBoundingClientRect()
+      const hdrRect = header!.getBoundingClientRect()
+      const ox = btnRect.left + btnRect.width / 2
+      const oy = btnRect.top + btnRect.height / 2
+      const maxX = Math.max(ox, innerWidth - ox)
+      const maxY = Math.max(oy, innerHeight - oy)
+      const r = Math.hypot(maxX, maxY) + 12
+
+      overlay!.style.setProperty("--ox", `${ox.toFixed(1)}px`)
+      overlay!.style.setProperty("--oy", `${oy.toFixed(1)}px`)
+      overlay!.style.setProperty(
+        "--mnav-top",
+        `${Math.max(hdrRect.bottom, 56).toFixed(1)}px`,
+      )
+      return { ox, oy, r }
+    }
+
+    function setInert(value: boolean) {
+      for (const el of bgRegions()) {
+        if ("inert" in el) (el as HTMLElement & { inert: boolean }).inert = value
+      }
+    }
+
+    function finishClose() {
+      overlay!.hidden = true
+      overlay!.style.clipPath = ""
+      header!.classList.remove("is-elevated")
+      root.classList.remove("mnav-locked")
+      setInert(false)
+    }
+
+    function openMenu() {
+      if (isOpen) return
+      isOpen = true
+      const token = ++seq
+
+      const { ox, oy, r } = measureOrigin()
+      const startClip = `circle(0px at ${ox.toFixed(1)}px ${oy.toFixed(1)}px)`
+      const endClip = `circle(${r.toFixed(1)}px at ${ox.toFixed(1)}px ${oy.toFixed(1)}px)`
+
+      // Capture mid-flight clip-path if interrupting a close animation
+      let fromClip = startClip
+      if (clipAnim && clipAnim.playState === "running") {
+        const computed = getComputedStyle(overlay!).clipPath
+        if (computed && computed.startsWith("circle(")) fromClip = computed
+        clipAnim.cancel()
+        clipAnim = null
+      }
+
+      root.classList.add("mnav-locked")
+      setInert(true)
+      header!.classList.add("is-elevated", "is-open")
+      toggle!.setAttribute("aria-expanded", "true")
+      toggle!.setAttribute("aria-label", "Close menu")
+      overlay!.hidden = false
+      // Force initial styles to commit so CSS transitions always animate cleanly on first open
+      void overlay!.offsetHeight
+
+      if (reduced.matches) {
+        overlay!.classList.add("is-open")
+        return
+      }
+
+      clipAnim = overlay!.animate(
+        [{ clipPath: fromClip }, { clipPath: endClip }],
+        { duration: 580, easing: EASE_OPEN, fill: "both" },
+      )
+
+      requestAnimationFrame(() => {
+        if (token !== seq) return
+        overlay!.classList.add("is-open")
+      })
+
+      clipAnim.finished
+        .then(() => {
+          if (token !== seq) return
+          // Clear clip-path once fully open so viewport rotation never clips the veil
+          clipAnim?.cancel()
+          clipAnim = null
+          overlay!.style.clipPath = ""
+        })
+        .catch(() => {})
+    }
+
+    function closeMenu(opts?: { restoreFocus?: boolean; instant?: boolean }) {
+      if (!isOpen) return
+      isOpen = false
+      const token = ++seq
+
+      header!.classList.remove("is-open")
+      toggle!.setAttribute("aria-expanded", "false")
+      toggle!.setAttribute("aria-label", "Open menu")
+      overlay!.classList.remove("is-open")
+
+      if (opts?.restoreFocus) toggle!.focus()
+
+      if (opts?.instant || reduced.matches) {
+        clipAnim?.cancel()
+        clipAnim = null
+        finishClose()
+        return
+      }
+
+      const { ox, oy, r } = measureOrigin()
+      const endClip = `circle(0px at ${ox.toFixed(1)}px ${oy.toFixed(1)}px)`
+      let fromClip = `circle(${r.toFixed(1)}px at ${ox.toFixed(1)}px ${oy.toFixed(1)}px)`
+
+      if (clipAnim && clipAnim.playState === "running") {
+        const computed = getComputedStyle(overlay!).clipPath
+        if (computed && computed.startsWith("circle(")) fromClip = computed
+        clipAnim.cancel()
+        clipAnim = null
+      }
+
+      // Brief delay lets the link text swiftly tuck away before the veil contracts
+      const delay = fromClip.startsWith(`circle(${r.toFixed(1)}px`) ? 70 : 0
+
+      clipAnim = overlay!.animate(
+        [{ clipPath: fromClip }, { clipPath: endClip }],
+        { duration: 420, delay, easing: EASE_CLOSE, fill: "both" },
+      )
+
+      clipAnim.finished
+        .then(() => {
+          if (token !== seq) return
+          clipAnim?.cancel()
+          clipAnim = null
+          finishClose()
+        })
+        .catch(() => {})
+    }
+
+    toggle.addEventListener("click", () => {
+      if (isOpen) closeMenu()
+      else openMenu()
+    })
+
+    // Close when tapping empty backdrop space
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay || e.target === inner) closeMenu()
+    })
+
+    // If user clicks the currently active link, smoothly close instead of reloading
+    for (const link of overlay.querySelectorAll<HTMLAnchorElement>("[data-mnav-link]")) {
+      link.addEventListener("click", (e) => {
+        if (link.getAttribute("aria-current") === "page") {
+          e.preventDefault()
+          closeMenu()
+        }
+      })
+    }
+
+    // Keyboard: Escape to close + focus trap across visible controls
+    document.addEventListener("keydown", (e) => {
+      if (!isOpen) return
+      if (e.key === "Escape") {
+        e.preventDefault()
+        closeMenu({ restoreFocus: true })
+        return
+      }
+      if (e.key === "Tab") {
+        const focusables = [
+          brand,
+          toggle,
+          ...Array.from(overlay.querySelectorAll<HTMLElement>("a[href], button")),
+        ].filter((el): el is HTMLElement => Boolean(el))
+        if (!focusables.length) return
+        const first = focusables[0]!
+        const last = focusables[focusables.length - 1]!
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault()
+          first.focus()
+        }
+      }
+    })
+
+    // Automatically close cleanly if resized to desktop breakpoint
+    desktopMq.addEventListener("change", (e) => {
+      if (e.matches && isOpen) closeMenu({ instant: true })
+    })
+
+    // Ensure menu starts closed if restored from browser back-forward cache
+    window.addEventListener("pageshow", (e) => {
+      if (e.persisted && isOpen) closeMenu({ instant: true })
+    })
+  }
+</script>
