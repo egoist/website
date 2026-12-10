@@ -153,8 +153,6 @@ const alts: Record<string, string> = {
     "Smoking barefoot in sunglasses outside a grimy alley doorway",
   "2026-12-10-202205-posing-sunglasses-framing-shot-both-hands.png":
     "Posing in sunglasses, framing the shot with both hands",
-  "2026-12-10-210232-peering-up-through-black-glasses-mouth-open-toward-gloved.jpg":
-    "Peering up through black glasses with mouth open toward a gloved finger",
   "2026-12-10-210243-leaning-back-sunglasses-black-tee-mygo-waistband.jpg":
     "Leaning back in sunglasses and a black tee with a MYGO waistband",
   "2026-12-10-210347-drinking-beer-crowded-street-food-stall-grilled-skewers.jpg":
