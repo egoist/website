@@ -13,7 +13,7 @@ const items = await getGallery()
 
   <div class="space-y-2.5 text-[15px]">
     <p class="max-w-md leading-relaxed text-fg/90 text-pretty">
-      Every image I made.
+      Every image I made for my character and other stuff.
     </p>
     <p class="font-mono text-[12px] text-faint tabular-nums">
       {String(items.length).padStart(2, "0")} images
@@ -719,6 +719,9 @@ const items = await getGallery()
   let img: HTMLImageElement | null = null
   let imgFrame: Frame | null = null
   let lastFocus: HTMLElement | null = null
+  // only hand focus back to the tile for keyboard users; after a mouse/touch
+  // open it would just leave a stray focus ring on the image
+  let openedByKeyboard = false
   let pushed = false
 
   const dur = (ms: number) => (reduced.matches ? 1 : ms)
@@ -921,7 +924,8 @@ const items = await getGallery()
     const tile = tiles[index]!
 
     lb.classList.remove("is-open")
-    ensureInView(tile)
+    // never scroll the page on close: fly back to wherever the tile is now
+    // (even if partly off-screen), or fade out when it's out of view
     const to = tile.getBoundingClientRect()
 
     const fromT = el.style.transform || "none"
@@ -961,7 +965,8 @@ const items = await getGallery()
       img = null
       imgFrame = null
       delete root.dataset.ambient
-      ;(lastFocus ?? tile).focus({ preventScroll: true })
+      if (openedByKeyboard) (lastFocus ?? tile).focus({ preventScroll: true })
+      else (document.activeElement as HTMLElement | null)?.blur()
     })
   }
 
@@ -995,6 +1000,8 @@ const items = await getGallery()
     tile.addEventListener("click", (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
       e.preventDefault()
+      // detail is 0 when the click came from Enter/Space, not a pointer
+      openedByKeyboard = e.detail === 0
       open(i)
     })
     tile.addEventListener("pointerenter", (e) => {
