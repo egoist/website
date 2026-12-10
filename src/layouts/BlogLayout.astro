@@ -120,10 +120,9 @@ const openGraphImageUrl = getImagePath({ url: Astro.url, site: Astro.site })
     {
       import.meta.env.PROD && (
         <script
-          async
           defer
-          src="https://umami2.egoist.dev/script.js"
-          data-website-id="d345d161-6ebc-417c-b1f3-d157b21fdbb1"
+          data-domain="egoist.dev"
+          src="https://tt.egoist.dev/js/script.js"
         />
       )
     }
