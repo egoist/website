@@ -152,6 +152,16 @@ const alts: Record<string, string> = {
     "Smoking barefoot in sunglasses outside a grimy alley doorway",
   "独特的漫画风格肖像.png":
     "Posing in sunglasses, framing the shot with both hands",
+  "Gemini_Generated_Image (1).jpeg":
+    "Peering up through black glasses with mouth open toward a gloved finger",
+  "Gemini_Generated_Image (2).jpeg":
+    "Leaning back in sunglasses and a black tee with a MYGO waistband",
+  "Gemini_Generated_Image (3).jpeg":
+    "Drinking beer at a crowded street food stall with grilled skewers",
+  "Gemini_Generated_Image (4).jpeg":
+    "Blushing as a white-haired girl whispers in the ear",
+  "Gemini_Generated_Image.jpeg":
+    "Being hugged tightly by a blushing blonde classmate",
 }
 
 export type GalleryItem = {
