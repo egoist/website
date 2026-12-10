@@ -155,8 +155,6 @@ const alts: Record<string, string> = {
     "Posing in sunglasses, framing the shot with both hands",
   "2026-12-10-210243-leaning-back-sunglasses-black-tee-mygo-waistband.jpg":
     "Leaning back in sunglasses and a black tee with a MYGO waistband",
-  "2026-12-10-210347-drinking-beer-crowded-street-food-stall-grilled-skewers.jpg":
-    "Drinking beer at a crowded street food stall with grilled skewers",
   "2026-12-10-210406-blushing-white-haired-girl-whispers-ear.jpg":
     "Blushing as a white-haired girl whispers in the ear",
   "2026-12-10-210223-being-hugged-tightly-blushing-blonde-classmate.jpg":
