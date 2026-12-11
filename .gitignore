@@ -20,3 +20,5 @@ public/og/
 src/routeTree.gen.ts
 worker-configuration.d.ts
 .dev.vars
+public/fonts/
+public/icons/

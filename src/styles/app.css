@@ -9,20 +9,9 @@
 @import "@fontsource/vt323/400.css";
 @import "./prose.css";
 @import "./gallery.css";
+/* the Chinese pixel font, subset to what the interface can show (~12 KB) */
+@import "../generated/fonts.css";
 
-/* Chinese in the chrome: a pixel font, behind the Latin ones. The file is the
-   whole font (~600 KB), so the unicode-range keeps English-only pages from
-   ever downloading it. */
-@font-face {
-  font-family: "EgoistOS CJK";
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url("../../node_modules/@fontsource/fusion-pixel-12px-proportional-sc/files/fusion-pixel-12px-proportional-sc-latin-400-normal.woff2")
-    format("woff2");
-  unicode-range: U+2E80-2FDF, U+3000-303F, U+3040-30FF, U+3100-312F, U+3190-31FF, U+3400-4DBF, U+4E00-9FFF,
-    U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF;
-}
 
 /* ==================================================================
    tokens: paper, ink and the yellow from the sunglasses portraits
@@ -333,16 +322,16 @@ ol {
   user-select: none;
 }
 
-/* windows are laid out for a guessed screen until the browser measures the
-   real one; show the desktop then, or after 3s whatever happens */
-.desktop:not([data-ready]) > :is(.windows, .icons) {
-  visibility: hidden;
-  animation: show-anyway 0s 3s forwards;
-}
-
-@keyframes show-anyway {
-  to {
-    visibility: visible;
+/* The server lays windows out for the screen size the browser reported last
+   time. The desktop shows straight away; if the browser finds a different
+   size, windows and icons glide to their places for a moment. */
+@media (prefers-reduced-motion: no-preference) {
+  .desktop.is-settling :is(.win, .icon) {
+    transition:
+      left 0.35s ease,
+      top 0.35s ease,
+      width 0.35s ease,
+      height 0.35s ease;
   }
 }
 

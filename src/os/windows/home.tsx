@@ -1,4 +1,4 @@
-import { For, createSignal } from "solid-js"
+import { For, createSignal, onSettled } from "solid-js"
 import { Listbox, ListboxGroup, ListboxGroupLabel, ListboxItem } from "@ui-sdk/solid/listbox"
 import { projects } from "~/lib/projects"
 import type { PostMeta } from "~/server/content"
@@ -8,7 +8,8 @@ import { useI18n } from "../i18n"
 import { useWM } from "../wm"
 
 export const STICKER = "/gallery/2026-12-10-202850-sunglasses-against-yellow-background-480.webp"
-const STICKER_FULL = "/gallery/2026-12-10-202850-sunglasses-against-yellow-background-1254.webp"
+const STICKER_BASE = "/gallery/2026-12-10-202850-sunglasses-against-yellow-background"
+const STICKER_SET = [480, 900, 1254].map((w) => `${STICKER_BASE}-${w}.webp ${w}w`).join(", ")
 
 type HomeData = { posts: PostMeta[]; galleryCount: number }
 
@@ -46,6 +47,19 @@ export function Welcome(props: ViewProps<HomeData>) {
 export function Me(_props: ViewProps) {
   const wm = useWM()
   const i18n = useI18n()
+  // the browser picks a file for the size the picture is shown at: the small
+  // one normally, a sharper one when the window is zoomed
+  const [shown, setShown] = createSignal(250, { ownedWrite: true })
+  let img: HTMLImageElement | undefined
+  onSettled(() => {
+    if (!img) return
+    const ro = new ResizeObserver(([entry]) => {
+      const box = entry!.contentRect
+      setShown(Math.round(Math.min(box.width, box.height)))
+    })
+    ro.observe(img)
+    return () => ro.disconnect()
+  })
   return (
     <>
       <Body class="me">
@@ -58,8 +72,15 @@ export function Me(_props: ViewProps) {
             wm.navigateTo("/gallery", { from: e.currentTarget })
           }}
         >
-          {/* the full 1254px file (39 KB), so it stays sharp when the window is zoomed */}
-          <img src={STICKER_FULL} alt={i18n.t().me.alt} width="1254" height="1254" />
+          <img
+            ref={(el) => (img = el)}
+            src={`${STICKER_BASE}-480.webp`}
+            srcset={STICKER_SET}
+            sizes={`${shown()}px`}
+            alt={i18n.t().me.alt}
+            width="1254"
+            height="1254"
+          />
         </a>
       </Body>
       <Status>

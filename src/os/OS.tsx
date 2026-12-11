@@ -1,28 +1,27 @@
 import { registerShortcut } from "@ui-sdk/core/shortcuts"
 import { usePart } from "@ui-sdk/solid/primitive"
-import { OverlayHost } from "@ui-sdk/solid/overlays"
 import { For, onSettled, untrack } from "solid-js"
 import { desktop } from "./desktop"
 import { Dock } from "./Dock"
 import { Glyph } from "./Glyph"
-import { createI18n, I18nProvider, useI18n, type LangPref, type Locale } from "./i18n"
+import { createI18n, I18nProvider, useI18n, type LangPref, type Locale, type Screen } from "./i18n"
 import { MenuBar } from "./MenuBar"
 import { Window } from "./Window"
 import { CLOSE_SHORTCUT, createWM, desktopIcons, HELP_SHORTCUT, useWM, WMProvider } from "./wm"
 import { shortcutsSpec } from "./windows/system"
 
 /** the whole OS: menu bar, desktop and dock */
-export function OS(props: { lang?: { pref: LangPref; locale: Locale } }) {
+export function OS(props: { lang?: { pref: LangPref; locale: Locale }; screen?: Screen }) {
   const i18n = createI18n(untrack(() => props.lang) ?? { pref: "auto", locale: "en" })
   return (
     <I18nProvider value={i18n}>
-      <Desktop />
+      <Desktop screen={untrack(() => props.screen)} />
     </I18nProvider>
   )
 }
 
-function Desktop() {
-  const wm = createWM()
+function Desktop(props: { screen?: Screen }) {
+  const wm = createWM(untrack(() => props.screen))
 
   // Option+W (Alt+W) closes the front window. Command/Ctrl+W belongs to the
   // browser, which closes the tab and won't let a page take it.
@@ -57,7 +56,6 @@ function Desktop() {
       <MenuBar />
       <Surface />
       <Dock />
-      <OverlayHost />
     </WMProvider>
   )
 }

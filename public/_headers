@@ -1,0 +1,26 @@
+# Cache rules for Cloudflare's static assets. Without these, every file is
+# served with max-age=0, so each visit asks the server about every file again.
+
+# content-hashed by Vite and by scripts/build-content.ts: never change
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# stable names whose content rarely changes: keep a week, then refresh in the
+# background while the cached copy is still served
+/gallery/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/icons/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/content/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/og/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/favicon_v3.jpeg
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000

@@ -5,6 +5,28 @@ import { site } from "~/config"
 import { OS } from "~/os/OS"
 import { getLang, htmlLangOf } from "~/os/i18n"
 import appCss from "~/styles/app.css?url"
+import fonts from "~/generated/fonts.json"
+// the same files app.css points at; preloading starts them with the CSS
+// instead of after it, which on a slow link is a whole round trip sooner
+import pixelify400 from "@fontsource/pixelify-sans/files/pixelify-sans-latin-400-normal.woff2?url"
+import pixelify500 from "@fontsource/pixelify-sans/files/pixelify-sans-latin-500-normal.woff2?url"
+import pixelify600 from "@fontsource/pixelify-sans/files/pixelify-sans-latin-600-normal.woff2?url"
+import pixelify700 from "@fontsource/pixelify-sans/files/pixelify-sans-latin-700-normal.woff2?url"
+import silkscreen400 from "@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff2?url"
+import silkscreen700 from "@fontsource/silkscreen/files/silkscreen-latin-700-normal.woff2?url"
+import vt323 from "@fontsource/vt323/files/vt323-latin-400-normal.woff2?url"
+
+const preloadFonts = [
+  pixelify400,
+  pixelify500,
+  pixelify600,
+  pixelify700,
+  silkscreen400,
+  silkscreen700,
+  vt323,
+  // the Writing list's Chinese titles use it on every visit
+  fonts.cjk,
+].map((href) => ({ rel: "preload", href, as: "font", type: "font/woff2", crossorigin: "anonymous" }) as const)
 
 export const Route = createRootRoute({
   head: () => ({
@@ -17,6 +39,7 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "stylesheet", href: appCss },
+      ...preloadFonts,
       { rel: "icon", href: "/favicon_v3.jpeg", type: "image/jpeg", sizes: "80x80" },
       { rel: "alternate", type: "application/rss+xml", title: "RSS Feed for EGOIST's Blog", href: `${site.url}/rss.xml` },
     ],
@@ -32,7 +55,7 @@ export const Route = createRootRoute({
 
 function Root() {
   const lang = Route.useLoaderData()
-  return <OS lang={lang()} />
+  return <OS lang={lang()} screen={lang()?.screen} />
 }
 
 function RootDocument(props: { children: JSX.Element }) {

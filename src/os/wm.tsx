@@ -19,6 +19,7 @@ import {
   useContext,
 } from "solid-js"
 import { desktop, MIN_WINDOW, type Box, type Point } from "./desktop"
+import { SCREEN_COOKIE } from "./i18n"
 import type { Win, WinSpec } from "./types"
 
 /** what the server lays out for, before the browser knows the screen */
@@ -177,13 +178,14 @@ const WMContext = createContext<WM>()
 export const useWM = () => useContext(WMContext)
 export const WMProvider = WMContext
 
-export function createWM() {
+/** `screen`: the desktop size the browser last reported, when the server knows it */
+export function createWM(screen?: { W: number; H: number }) {
   const router = useRouter()
   const location = useLocation()
   const matches = useMatches()
 
   let topZ = 10
-  let size = VIRTUAL
+  let size = screen ?? VIRTUAL
   let savedBoxes: Record<string, Box> = {}
   let savedIcons: Record<string, Point> = {}
 
@@ -590,6 +592,8 @@ export function createWM() {
   function layout() {
     if (!desktopEl) return
     size = { W: desktopEl.clientWidth, H: desktopEl.clientHeight }
+    // next time, the server lays the windows out for this screen
+    document.cookie = `${SCREEN_COOKIE}=${size.W}x${size.H}; path=/; max-age=31536000; samesite=lax`
     const boxes: Record<string, Box> = {}
     for (const win of meta.values()) {
       const box = boxFor(win, Object.values(boxes))
@@ -611,7 +615,11 @@ export function createWM() {
     setStacked(mq.matches)
     savedBoxes = read(WIN_STORE, {})
     savedIcons = read(ICON_STORE, {})
+    // The page shows the server's layout before this runs. Where the real
+    // screen (or a window you moved) differs, glide there rather than jump.
+    desktopEl?.classList.add("is-settling")
     layout()
+    setTimeout(() => desktopEl?.classList.remove("is-settling"), 450)
     setReady(true)
     isReady = true
 

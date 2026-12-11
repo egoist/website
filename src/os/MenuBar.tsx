@@ -1,4 +1,3 @@
-import { confirm } from "@ui-sdk/solid/alert-dialog"
 import {
   Menu,
   MenuContent,
@@ -12,6 +11,7 @@ import {
 import { Menubar } from "@ui-sdk/solid/menubar"
 import { For, createSignal, onSettled } from "solid-js"
 import { getStats } from "~/server/content"
+import { ask } from "./confirm"
 import { Glyph } from "./Glyph"
 import { useI18n, type LangPref } from "./i18n"
 import { NowLine } from "./NowLine"
@@ -46,13 +46,13 @@ export function MenuBar() {
     } else if (value === "reset") {
       wm.reset()
     } else if (value === "empty") {
-      if (await confirm(t().confirmEmpty))
+      if (await ask(t().confirmEmpty))
         wm.openLocal(
           { id: "empty-bugs", kind: "empty-bugs", title: "Alert", width: 400 },
           document.querySelector('[data-icon="trash"]'),
         )
     } else if (value === "restart") {
-      if (await confirm(t().confirmRestart)) location.reload()
+      if (await ask(t().confirmRestart)) location.reload()
     }
   }
 
