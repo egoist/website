@@ -55,9 +55,29 @@ const timeZone = "Asia/Shanghai"
     const res = await fetch(`https://api.github.com/users/${user}/events/public?per_page=30`)
     if (!res.ok) return null
     const events: PushEvent[] = await res.json()
-    const event = events.find((e) => e.type === "PushEvent") ?? null
+    let event: PushEvent | null = null
+    for (const e of events) {
+      if (e.type !== "PushEvent") continue
+      // pushes to someone's fork (e.g. maintainer edits on a PR branch) aren't my own work
+      if (!e.repo.name.startsWith(`${user}/`) && (await isFork(e.repo.name))) continue
+      event = e
+      break
+    }
     writeCache(event)
     return event
+  }
+
+  const forkChecks = new Map<string, Promise<boolean>>()
+  const isFork = (repo: string) => {
+    let check = forkChecks.get(repo)
+    if (!check) {
+      check = fetch(`https://api.github.com/repos/${repo}`)
+        .then((res) => (res.ok ? res.json() : { fork: true }))
+        .then((data: { fork?: boolean }) => data.fork === true)
+        .catch(() => true)
+      forkChecks.set(repo, check)
+    }
+    return check
   }
 
   for (const line of document.querySelectorAll<HTMLElement>(".now-line")) {
