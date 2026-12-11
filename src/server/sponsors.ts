@@ -40,6 +40,7 @@ async function fetchSponsors(token: string): Promise<Node[]> {
     headers: { authorization: `bearer ${token}`, "user-agent": "egoist.dev" },
     body: JSON.stringify({ query: QUERY }),
   })
+  if (!res.ok) throw new Error(`GitHub API ${res.status}: ${await res.text()}`)
   const json = (await res.json()) as any
   if (json.errors) throw new Error(`GitHub API error: ${JSON.stringify(json.errors)}`)
   return json.data.viewer.sponsorshipsAsMaintainer.nodes
@@ -48,11 +49,22 @@ async function fetchSponsors(token: string): Promise<Node[]> {
 export const getSponsors = createServerFn().handler(async () => {
   if (cached && Date.now() - cached.at < TTL) return cached.groups
   const token = (env as { GITHUB_TOKEN?: string }).GITHUB_TOKEN
-  // without a token (local dev) the window still opens, just without the list
-  if (!token) return [] as SponsorGroup[]
+  // without a token or an answer from GitHub, the window still opens, just
+  // without the list; say why in the Worker's logs
+  if (!token) {
+    console.error("sponsors: GITHUB_TOKEN is not set on this Worker")
+    return [] as SponsorGroup[]
+  }
+  let nodes: Node[]
+  try {
+    nodes = await fetchSponsors(token)
+  } catch (error) {
+    console.error("sponsors:", error)
+    return [] as SponsorGroup[]
+  }
 
   const groups = new Map<number | null, SponsorEntity[]>()
-  for (const item of await fetchSponsors(token)) {
+  for (const item of nodes) {
     if (!item.sponsorEntity) continue
     const tier = item.tier?.monthlyPriceInDollars ?? null
     groups.set(tier, [...(groups.get(tier) ?? []), item.sponsorEntity])
