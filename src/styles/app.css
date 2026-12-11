@@ -157,19 +157,6 @@ body {
   @apply rounded-lg border border-line bg-subtle px-5 py-4 my-6;
 }
 
-/* a static page waiting to switch to the visitor's language (see i18n.tsx);
-   it shows anyway if scripts never run */
-.lang-pending body {
-  visibility: hidden;
-  animation: lang-fallback 0s 2.5s forwards;
-}
-
-@keyframes lang-fallback {
-  to {
-    visibility: visible;
-  }
-}
-
 /* the language picker: a native select, quiet as the links around it */
 .lang-select {
   display: inline-flex;

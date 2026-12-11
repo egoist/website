@@ -1,50 +1,18 @@
 /**
  * The site speaks English and 简体中文. The choice is "auto" by default, which
- * follows the browser's languages. The server reads the same answer from the
- * cookie and Accept-Language, so the first paint is already in the right
- * language and switching never reloads the page.
+ * follows the browser's languages. Every page arrives already in the right
+ * language (see src/server.ts), and switching never reloads the page.
  */
 import { createServerFn } from "@tanstack/solid-start"
 import { createContext, createSignal, useContext } from "solid-js"
+import { isPref, LANG_COOKIE, pickLocale, readCookie, resolveLang, type LangPref, type Locale } from "./locale"
 
-export type Locale = "en" | "zh"
-export type LangPref = "auto" | Locale
-// kept from an earlier version, so a choice already made still counts
-export const LANG_COOKIE = "egoistos-lang"
-export const LANG_PREFS: LangPref[] = ["auto", "en", "zh"]
-
-const isPref = (v: unknown): v is LangPref => v === "auto" || v === "en" || v === "zh"
-
-/** the first of the visitor's languages we speak, English otherwise */
-export function pickLocale(languages: readonly string[]): Locale {
-  for (const lang of languages) {
-    const l = lang.toLowerCase()
-    if (l.startsWith("zh")) return "zh"
-    if (l.startsWith("en")) return "en"
-  }
-  return "en"
-}
-
-const fromAcceptLanguage = (header: string | undefined) =>
-  pickLocale(
-    (header ?? "")
-      .split(",")
-      .map((part) => {
-        const [tag, q] = part.trim().split(";q=")
-        return { tag: tag ?? "", q: q ? Number(q) : 1 }
-      })
-      .filter((p) => p.tag)
-      .sort((a, b) => b.q - a.q)
-      .map((p) => p.tag),
-  )
+export { LANG_PREFS, type LangPref, type Locale } from "./locale"
 
 /** what the server needs to render the page as this visitor will see it */
 export const getLang = createServerFn().handler(async () => {
-  const { getCookie, getRequestHeader } = await import("@tanstack/solid-start/server")
-  const saved = getCookie(LANG_COOKIE)
-  const pref: LangPref = isPref(saved) ? saved : "auto"
-  const locale: Locale = pref === "auto" ? fromAcceptLanguage(getRequestHeader("accept-language")) : pref
-  return { pref, locale }
+  const { getRequestHeader } = await import("@tanstack/solid-start/server")
+  return resolveLang(getRequestHeader("cookie"), getRequestHeader("accept-language"))
 })
 
 /* ------------------------------------------------------------------ */
@@ -187,16 +155,13 @@ export function createI18n(initial: { pref: LangPref; locale: Locale }) {
     t: () => dicts[locale()],
     date: (iso: string, style: "short" | "long" = "short") => dates[locale()][style].format(new Date(iso)),
     /**
-     * Static pages are built in English, without the visitor's cookie: once
-     * in the browser, switch to the language they actually asked for.
+     * A static page is built for a language, not a visitor: one who chose
+     * 中文 gets the same page as one whose browser asks for it. The page is
+     * already in the right language; make the picker show what they chose.
      */
     sync() {
-      const saved = document.cookie.match(new RegExp(`(?:^|; )${LANG_COOKIE}=([^;]*)`))?.[1]
-      const next: LangPref = isPref(saved) ? saved : "auto"
-      const resolved = next === "auto" ? pickLocale(navigator.languages ?? [navigator.language]) : next
-      document.documentElement.lang = dicts[resolved].htmlLang
-      setPrefSignal(next)
-      setLocale(resolved)
+      const saved = readCookie(document.cookie, LANG_COOKIE)
+      setPrefSignal(isPref(saved) ? saved : "auto")
     },
     /** pick a language; "auto" follows the browser */
     setPref(next: LangPref) {
@@ -208,13 +173,6 @@ export function createI18n(initial: { pref: LangPref; locale: Locale }) {
     },
   }
 }
-
-/**
- * Runs in <head>, before anything paints. A static page is built in English;
- * if this visitor reads Chinese, hide the page until it has switched, so they
- * never see the English first. Shows anyway after a moment if scripts fail.
- */
-export const LANG_CHECK_SCRIPT = `(()=>{try{var d=document.documentElement,m=document.cookie.match(/(?:^|; )${LANG_COOKIE}=(en|zh)/),l=m?m[1]:((navigator.languages||[navigator.language]).map(function(x){x=x.toLowerCase();return x.indexOf("zh")===0?"zh":x.indexOf("en")===0?"en":""}).filter(Boolean)[0]||"en");if((l==="zh"?"zh-CN":"en")!==d.lang)d.classList.add("lang-pending")}catch(e){}})()`
 
 export type I18n = ReturnType<typeof createI18n>
 const I18nContext = createContext<I18n>()

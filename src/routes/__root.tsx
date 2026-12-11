@@ -6,7 +6,7 @@ import { site } from "~/config"
 import { Header } from "~/components/Header"
 import { Footer, Page } from "~/components/Page"
 import { warmContent } from "~/lib/content"
-import { createI18n, getLang, htmlLangOf, I18nProvider, LANG_CHECK_SCRIPT, useI18n } from "~/lib/i18n"
+import { createI18n, getLang, htmlLangOf, I18nProvider, useI18n } from "~/lib/i18n"
 import appCss from "~/styles/app.css?url"
 // the same files app.css points at; preloading starts them with the CSS
 // instead of after it, which on a slow link is a whole round trip sooner
@@ -49,7 +49,6 @@ function Root() {
 
   onSettled(() => {
     i18n.sync()
-    document.documentElement.classList.remove("lang-pending")
 
     // posts, the gallery and every route are static chunks; have them ready
     // before the first click
@@ -113,7 +112,6 @@ function RootDocument(props: { children: JSX.Element }) {
         {/* before the page paints: gallery tiles wait, hidden, for their
             entrance instead of showing and then vanishing */}
         <script innerHTML={`document.documentElement.classList.add("gl-js")`} />
-        <script innerHTML={LANG_CHECK_SCRIPT} />
         <HeadContent />
       </head>
       <body>

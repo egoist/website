@@ -3,6 +3,20 @@
   "name": "website",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "main": "@tanstack/solid-start/server-entry",
-  "observability": { "enabled": true }
+  "main": "src/server.ts",
+  "observability": { "enabled": true },
+  "assets": {
+    "binding": "ASSETS",
+    // everything goes through the Worker, which picks the English or Chinese
+    // build of a page (src/server.ts), except the folders of plain files
+    "run_worker_first": [
+      "/*",
+      "!/assets/*",
+      "!/gallery/*.*",
+      "!/content/*",
+      "!/og/*",
+      "!/icons/*",
+      "!/media/*"
+    ]
+  }
 }
