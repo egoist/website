@@ -36,7 +36,7 @@ const sponsors = await getSponsors()
       sponsors.map(({ tier, sponsors }) => {
         return (
           <section>
-            <h3 class="mb-4 text-sm text-muted tabular-nums">${tier} / month</h3>
+            <h3 class="mb-4 text-sm text-muted tabular-nums">{tier === null ? "Other" : `$${tier} / month`}</h3>
             <ul class="space-y-4">
               {sponsors.map((sponsor: any) => {
                 const bio = sponsor.bio || sponsor.description

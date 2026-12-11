@@ -1,21 +1,22 @@
-import { groupBy } from "lodash-es"
-
 const token = process.env.GITHUB_TOKEN
 
 if (!token) {
   throw new Error("missing GITHUB_TOKEN in env")
 }
 
+type SponsorEntity = {
+  login: string
+  name?: string
+  avatarUrl: string
+  bio?: string
+  description?: string
+}
+
 type Node = {
   tier: {
     monthlyPriceInDollars: number
-  }
-  sponsorEntity: {
-    login: string
-    avatarUrl: string
-    bio?: string
-    description?: string
-  }[]
+  } | null
+  sponsorEntity: SponsorEntity | null
 }
 
 const fetchSponsors = async () => {
@@ -52,22 +53,27 @@ const fetchSponsors = async () => {
   })
     .then((res) => res.json())
     .then((res) => {
+      if (res.errors) {
+        throw new Error(`GitHub API error: ${JSON.stringify(res.errors)}`)
+      }
       return res.data.viewer.sponsorshipsAsMaintainer.nodes as Node[]
     })
   return data
 }
 
 export const getSponsors = async () => {
-  const sponsors = token ? await fetchSponsors() : []
-  const groupedSponsors = groupBy(sponsors, "tier.monthlyPriceInDollars")
+  const sponsorships = token ? await fetchSponsors() : []
+  // `tier` can be null (e.g. custom or retired tiers), group those separately
+  const groups = new Map<number | null, SponsorEntity[]>()
+  for (const item of sponsorships) {
+    if (!item.sponsorEntity) continue
+    const tier = item.tier?.monthlyPriceInDollars ?? null
+    const list = groups.get(tier) ?? []
+    list.push(item.sponsorEntity)
+    groups.set(tier, list)
+  }
 
-  return Object.keys(groupedSponsors)
-    .map((v) => Number(v))
-    .sort((a, b) => (a > b ? -1 : 1))
-    .map((key) => {
-      return {
-        tier: key,
-        sponsors: groupedSponsors[key].map((item) => item.sponsorEntity),
-      }
-    })
+  return [...groups.entries()]
+    .sort(([a], [b]) => (b ?? -1) - (a ?? -1))
+    .map(([tier, sponsors]) => ({ tier, sponsors }))
 }
