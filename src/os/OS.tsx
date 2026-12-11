@@ -1,6 +1,8 @@
 import { registerShortcut } from "@ui-sdk/core/shortcuts"
 import { usePart } from "@ui-sdk/solid/primitive"
 import { For, onSettled, untrack } from "solid-js"
+import { useRouter } from "@tanstack/solid-router"
+import { warmContent } from "~/lib/content"
 import { desktop } from "./desktop"
 import { Dock } from "./Dock"
 import { Glyph } from "./Glyph"
@@ -32,6 +34,17 @@ function Desktop() {
       registerShortcut(HELP_SHORTCUT, () => wm.openLocal(shortcutsSpec), { description: "Keyboard shortcuts" }),
     ]
     return () => off.forEach((unregister) => unregister())
+  })
+
+  // posts, the gallery and every route are static chunks; have them ready
+  // before the first click
+  const router = useRouter()
+  onSettled(() => {
+    const idle = window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 1500))
+    idle(() => {
+      warmContent()
+      for (const route of Object.values(router.routesById)) void router.loadRouteChunk(route)?.catch(() => {})
+    })
   })
 
   // links anywhere (menu bar, post bodies) open as windows instead of pages

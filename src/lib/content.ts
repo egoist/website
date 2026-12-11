@@ -1,10 +1,10 @@
 import { notFound } from "@tanstack/solid-router"
-import { createServerFn } from "@tanstack/solid-start"
 
 /**
- * Content is compiled at build time (scripts/build-content.ts) into JSON that
- * ships inside the Worker. These server functions hand out just the slice a
- * window needs, so post bodies never land in the client bundle.
+ * Content is compiled at build time (scripts/build-content.ts) into JSON.
+ * It's static, so loaders read it wherever they run: on the server for the
+ * first page, and in the browser after that, from a lazily loaded, cached
+ * chunk instead of a round trip to the Worker on every click.
  */
 
 export type PostMeta = {
@@ -35,26 +35,29 @@ export type GalleryItem = {
 const loadPosts = async () => (await import("~/generated/posts.json")).default as Post[]
 const loadGallery = async () => (await import("~/generated/gallery.json")).default as GalleryItem[]
 
-export const getHome = createServerFn().handler(async () => {
-  const posts = await loadPosts()
-  const gallery = await loadGallery()
+export async function getHome() {
+  const [posts, gallery] = await Promise.all([loadPosts(), loadGallery()])
   return {
     posts: posts.filter((p) => p.date && !p.isPage).map(({ html: _, ...meta }) => meta),
     galleryCount: gallery.length,
   }
-})
+}
 
-export const getPost = createServerFn()
-  .validator((slug: string) => slug)
-  .handler(async ({ data: slug }) => {
-    const post = (await loadPosts()).find((p) => p.slug === slug)
-    if (!post) throw notFound()
-    return post
-  })
+export async function getPost(slug: string) {
+  const post = (await loadPosts()).find((p) => p.slug === slug)
+  if (!post) throw notFound()
+  return post
+}
 
-export const getGallery = createServerFn().handler(() => loadGallery())
+export const getGallery = () => loadGallery()
 
-export const getStats = createServerFn().handler(async () => {
+export async function getStats() {
   const [posts, gallery] = await Promise.all([loadPosts(), loadGallery()])
   return { posts: posts.filter((p) => p.date && !p.isPage).length, images: gallery.length }
-})
+}
+
+/** fetch the content chunks ahead of the first click, once the page is idle */
+export function warmContent() {
+  void loadPosts()
+  void loadGallery()
+}

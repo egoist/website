@@ -1,5 +1,5 @@
 import { For, onSettled } from "solid-js"
-import type { GalleryItem } from "~/server/content"
+import type { GalleryItem } from "~/lib/content"
 import { Body, Status, type ViewProps } from "../chrome"
 import { useI18n } from "../i18n"
 

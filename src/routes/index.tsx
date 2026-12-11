@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/solid-router"
 import { docTitle, seo } from "~/lib/seo"
-import { getHome } from "~/server/content"
+import { getHome } from "~/lib/content"
 
 export const Route = createFileRoute("/")({
   loader: () => getHome(),

@@ -1,5 +1,5 @@
 import { For, Show, onSettled } from "solid-js"
-import type { Post } from "~/server/content"
+import type { Post } from "~/lib/content"
 import type { SponsorGroup } from "~/server/sponsors"
 import { Body, Status, type ViewProps } from "../chrome"
 import { useI18n } from "../i18n"

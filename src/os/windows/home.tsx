@@ -1,7 +1,7 @@
 import { For, createSignal, onSettled } from "solid-js"
 import { Listbox, ListboxGroup, ListboxGroupLabel, ListboxItem } from "@ui-sdk/solid/listbox"
 import { projects } from "~/lib/projects"
-import type { PostMeta } from "~/server/content"
+import type { PostMeta } from "~/lib/content"
 import { Body, Status, type ViewProps } from "../chrome"
 import { Glyph } from "../Glyph"
 import { useI18n } from "../i18n"

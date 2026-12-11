@@ -10,7 +10,7 @@ import {
 } from "@ui-sdk/solid/menu"
 import { Menubar } from "@ui-sdk/solid/menubar"
 import { For, createSignal, onSettled } from "solid-js"
-import { getStats } from "~/server/content"
+import { getStats } from "~/lib/content"
 import { ask } from "./confirm"
 import { Glyph } from "./Glyph"
 import { useI18n, type LangPref } from "./i18n"

@@ -1,5 +1,5 @@
 import { projects } from "~/lib/projects"
-import type { Post } from "~/server/content"
+import type { Post } from "~/lib/content"
 import type { Dict } from "./i18n"
 import type { Win } from "./types"
 

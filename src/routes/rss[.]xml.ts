@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/solid-router"
 import { site } from "~/config"
-import type { Post } from "~/server/content"
+import type { Post } from "~/lib/content"
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")

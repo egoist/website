@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/solid-router"
 import { docTitle, seo } from "~/lib/seo"
-import { getPost, type Post } from "~/server/content"
+import { getPost, type Post } from "~/lib/content"
 
 export const Route = createFileRoute("/$slug")({
-  loader: ({ params }) => getPost({ data: params.slug }),
+  loader: ({ params }) => getPost(params.slug),
   head: ({ loaderData }) =>
     loaderData
       ? seo({

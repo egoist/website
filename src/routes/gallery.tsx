@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/solid-router"
 import { docTitle, seo } from "~/lib/seo"
-import { getGallery } from "~/server/content"
+import { getGallery } from "~/lib/content"
 
 export const Route = createFileRoute("/gallery")({
   loader: () => getGallery(),
