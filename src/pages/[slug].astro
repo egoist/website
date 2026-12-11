@@ -1,32 +1,57 @@
 ---
 import { getCollection } from "astro:content"
-import BlogLayout from "~/layouts/BlogLayout.astro"
+import dayjs from "dayjs"
+import OSLayout from "~/layouts/OSLayout.astro"
+import Window from "~/components/os/Window.astro"
+
+export const getStaticPaths = async () => {
+  const allBlogs = await getCollection("blog")
+  return allBlogs.map((b) => ({ params: { slug: b.slug } }))
+}
 
 const allBlogs = await getCollection("blog")
 const page = allBlogs.find((b) => b.slug === Astro.params.slug)
 
 if (!page) return Astro.redirect("/404")
 
-const { Content, headings } = await page.render()
+const { Content } = await page.render()
+const { title, date, is_page, lang } = page.data
 
-export const getStaticPaths = async () => {
-  const allBlogs = await getCollection("blog")
-
-  return allBlogs.map((b) => {
-    return {
-      params: { slug: b.slug },
-    }
-  })
-}
+// rough reading time: CJK reads by character, everything else by word
+const body = page.body ?? ""
+const cjk = (body.match(/[㐀-鿿]/g) ?? []).length
+const words = body.replace(/[㐀-鿿]/g, " ").split(/\s+/).filter(Boolean).length
+const minutes = Math.max(1, Math.round(cjk / 400 + words / 230))
 ---
 
-<BlogLayout
-  title={page.data.title}
-  date={page.data.date}
+<OSLayout
+  title={title}
   description={page.data.description || page.data.ai_summary}
-  headings={page.data.is_page ? undefined : headings}
-  isPost={!page.data.is_page}
-  lang={page.data.lang}
+  isPost={!is_page}
 >
-  <div class="prose"><Content /></div>
-</BlogLayout>
+  <Window
+    id={`post:${page.slug}`}
+    title={is_page ? `${title}.txt` : title}
+    url={`/${page.slug}`}
+    kind="reader"
+    lang={lang}
+  >
+    <article class="doc">
+      <div class="doc-inner">
+        {
+          date && (
+            <time class="doc-date" datetime={dayjs(date).format("YYYY-MM-DD")}>
+              {dayjs(date).format("MMM D, YYYY")}
+            </time>
+          )
+        }
+        <h1 class="doc-title">{title}</h1>
+        <div class="prose"><Content /></div>
+      </div>
+    </article>
+    <Fragment slot="status">
+      <span>{is_page ? "Page" : "Post"} · {minutes} min read</span>
+      <span>/{page.slug}</span>
+    </Fragment>
+  </Window>
+</OSLayout>

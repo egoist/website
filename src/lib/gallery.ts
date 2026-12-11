@@ -161,6 +161,9 @@ const alts: Record<string, string> = {
     "Being hugged tightly by a blushing blonde classmate",
 }
 
+/** cheap count for places that don't need the processed images */
+export const galleryCount = Object.keys(modules).length
+
 export type GalleryItem = {
   id: string
   alt: string

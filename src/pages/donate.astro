@@ -2,14 +2,18 @@
 import { getSponsors } from "~/lib/get-sponsors"
 import thanksGif from "~/assets/thanks.gif"
 import { Image } from "astro:assets"
-import BlogLayout from "~/layouts/BlogLayout.astro"
+import OSLayout from "~/layouts/OSLayout.astro"
+import Window from "~/components/os/Window.astro"
 
 const normalizeNewLine = (v: string) => v.replace(/\r\n/g, "\n")
 
 const sponsors = await getSponsors()
 ---
 
-<BlogLayout title="Donate">
+<OSLayout title="Donate">
+  <Window id="donate" title="Donate" url="/donate" kind="reader">
+  <article class="doc"><div class="doc-inner">
+  <h1 class="doc-title">Donate</h1>
   <div class="prose">
     <p>
       I’m truly grateful to all the wonderful humans and companies supporting my
@@ -36,7 +40,7 @@ const sponsors = await getSponsors()
       sponsors.map(({ tier, sponsors }) => {
         return (
           <section>
-            <h3 class="mb-4 text-sm text-muted tabular-nums">{tier === null ? "Other" : `$${tier} / month`}</h3>
+            <h3 class="mb-5 border-b-[3px] border-fg pb-2 font-pixel text-[26px] font-bold leading-none tabular-nums">{tier === null ? "Other" : `$${tier} / month`}</h3>
             <ul class="space-y-4">
               {sponsors.map((sponsor: any) => {
                 const bio = sponsor.bio || sponsor.description
@@ -47,7 +51,7 @@ const sponsors = await getSponsors()
                       height={32}
                       width={32}
                       loading="lazy"
-                      class="mt-0.5 size-8 shrink-0 rounded-full bg-subtle"
+                      class="mt-0.5 size-9 shrink-0 border-2 border-fg bg-subtle"
                       alt={`profile image of ${sponsor.login}`}
                     />
                     <div class="min-w-0 text-[15px] leading-6">
@@ -77,4 +81,7 @@ const sponsors = await getSponsors()
       })
     }
   </div>
-</BlogLayout>
+  </div></article>
+  <Fragment slot="status"><span>Thank you ♥</span><a href="https://github.com/sponsors/egoist" target="_blank" rel="noopener" class="link">GitHub Sponsors ↗</a></Fragment>
+  </Window>
+</OSLayout>

@@ -1,0 +1,65 @@
+---
+import Glyph from "./Glyph.astro"
+import NowLine from "~/components/NowLine.astro"
+
+const nav = [
+  { label: "About", href: "/about" },
+  { label: "Writing", href: "/", focus: "writing" },
+  { label: "Uses", href: "/uses" },
+  { label: "Gallery", href: "/gallery" },
+  { label: "Donate", href: "/donate" },
+  { label: "RSS", href: "/rss.xml" },
+]
+---
+
+<header class="menubar" data-menubar>
+  <div class="menu" data-menu>
+    <button
+      type="button"
+      class="menu-logo"
+      aria-haspopup="menu"
+      aria-expanded="false"
+      aria-controls="os-menu"
+      data-menu-toggle
+    >
+      <Glyph name="star" class="menu-star" />
+      <span>EgoistOS</span>
+    </button>
+    <div class="menu-pop" id="os-menu" role="menu" hidden data-menu-pop>
+      <button type="button" role="menuitem" data-action="about">About EgoistOS…</button>
+      <div class="menu-sep menu-compact" role="separator"></div>
+      {
+        nav.map((item) => (
+          <a
+            role="menuitem"
+            class="menu-compact"
+            href={item.href}
+            data-focus={item.focus}
+          >
+            {item.label}
+          </a>
+        ))
+      }
+      <div class="menu-sep" role="separator"></div>
+      <button type="button" role="menuitem" data-action="reset">Reset Desktop</button>
+      <button type="button" role="menuitem" data-action="empty">Empty Bugs…</button>
+      <div class="menu-sep" role="separator"></div>
+      <button type="button" role="menuitem" data-action="restart">Restart</button>
+    </div>
+  </div>
+
+  <nav class="menubar-nav" aria-label="Primary">
+    {
+      nav.map((item) => (
+        <a href={item.href} data-focus={item.focus} data-nav={item.focus ?? item.href}>
+          {item.label}
+        </a>
+      ))
+    }
+  </nav>
+
+  <div class="menubar-right">
+    <NowLine />
+    <time class="menubar-clock" data-clock title="EGOIST's local time (UTC+8)"></time>
+  </div>
+</header>

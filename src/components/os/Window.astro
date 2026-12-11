@@ -1,0 +1,63 @@
+---
+/**
+ * A window on the EgoistOS desktop. Every page renders its content as one or
+ * more of these; the window manager (src/scripts/os.ts) positions them and
+ * moves windows between pages without reloading.
+ */
+interface Props {
+  /** stable id: the same window never opens twice */
+  id: string
+  title: string
+  /** the URL this window lives at; focusing it puts this in the address bar */
+  url?: string
+  /** picks the default size and placement */
+  kind?: "home" | "reader" | "gallery" | "small"
+  /** default width in px for small windows */
+  width?: number
+  resizable?: boolean
+  lang?: string
+  class?: string
+}
+
+const {
+  id,
+  title,
+  url,
+  kind = "reader",
+  width,
+  resizable = true,
+  lang,
+  class: cls,
+} = Astro.props
+
+const titleId = `win-${id.replace(/[^a-z0-9-]/gi, "-")}`
+const hasStatus = Astro.slots.has("status")
+---
+
+<section
+  class:list={["win", `win--${kind}`, cls]}
+  data-win={id}
+  data-url={url}
+  data-kind={kind}
+  data-width={width}
+  aria-labelledby={titleId}
+  lang={lang}
+  tabindex="-1"
+>
+  <header class="win-bar" data-drag>
+    <button type="button" class="win-box win-close" data-close aria-label={`Close ${title}`}
+    ></button>
+    <h2 class="win-title" id={titleId}><span>{title}</span></h2>
+    <button type="button" class="win-box win-zoom" data-zoom aria-label={`Zoom ${title}`}
+    ></button>
+  </header>
+  <div class="win-body"><slot /></div>
+  {
+    hasStatus && (
+      <footer class="win-status">
+        <slot name="status" />
+      </footer>
+    )
+  }
+  {resizable && <div class="win-grow" data-resize aria-hidden="true" />}
+</section>

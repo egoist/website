@@ -1,0 +1,57 @@
+---
+import { Image } from "astro:assets"
+import Glyph from "./Glyph.astro"
+import { projects } from "~/lib/projects"
+
+const places = [
+  { id: "welcome", label: "Welcome.txt", href: "/", glyph: "txt", focus: "welcome" },
+  { id: "writing", label: "Writing", href: "/", glyph: "folder", focus: "writing" },
+  { id: "gallery", label: "Gallery", href: "/gallery", glyph: "folder" },
+  { id: "uses", label: "Uses.txt", href: "/uses", glyph: "txt" },
+  { id: "post:about", label: "About.txt", href: "/about", glyph: "txt" },
+  { id: "donate", label: "Donate", href: "/donate", glyph: "gift" },
+] as const
+---
+
+<nav class="icons" data-icons aria-label="Desktop">
+  {
+    projects.map((p) => (
+      <a
+        class="icon"
+        href={p.url}
+        data-icon={`app:${p.id}`}
+        data-template={`app:${p.id}`}
+        draggable="false"
+      >
+        <Image
+          src={p.icon}
+          alt=""
+          width={56}
+          height={56}
+          densities={[1, 2]}
+          class="icon-img icon-app"
+          draggable="false"
+        />
+        <span class="icon-label">{p.name}</span>
+      </a>
+    ))
+  }
+  {
+    places.map((p) => (
+      <a
+        class="icon"
+        href={p.href}
+        data-icon={p.id}
+        data-focus={"focus" in p ? p.focus : undefined}
+        draggable="false"
+      >
+        <Glyph name={p.glyph} class="icon-img" />
+        <span class="icon-label">{p.label}</span>
+      </a>
+    ))
+  }
+  <a class="icon icon--trash" href="#bugs" data-icon="trash" data-template="trash" draggable="false">
+    <Glyph name="trash" class="icon-img" />
+    <span class="icon-label">Bugs (∞)</span>
+  </a>
+</nav>

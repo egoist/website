@@ -44,8 +44,8 @@ export default defineConfig({
         codeFontSize: "13.5px",
         codeFontFamily: "var(--font-mono)",
         codeLineHeight: "1.7",
-        borderRadius: "8px",
-        borderColor: "rgb(var(--line))",
+        borderRadius: "0",
+        borderColor: "rgb(var(--fg))",
         codeBackground: "rgb(var(--subtle))",
         frames: {
           shadowColor: "transparent",

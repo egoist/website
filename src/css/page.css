@@ -1,5 +1,5 @@
 .prose {
-  @apply text-[15.5px] leading-[1.75] text-fg/90;
+  @apply text-[16.5px] leading-[1.75] text-fg/90;
 }
 
 .prose > *:first-child {
@@ -11,11 +11,17 @@
 }
 
 .prose h2 {
-  @apply mt-14 mb-4 text-[17px] font-semibold tracking-tight text-fg;
+  @apply mt-14 mb-4 font-pixel text-[1.75rem] font-bold leading-[1.1] text-fg text-balance;
+}
+
+.prose h2::before {
+  content: "#";
+  @apply mr-2 text-accent;
+  -webkit-text-stroke: 1px rgb(var(--ink));
 }
 
 .prose h3 {
-  @apply mt-10 mb-3 text-[15.5px] font-semibold text-fg;
+  @apply mt-10 mb-3 font-pixel text-[1.3rem] font-semibold leading-tight text-fg;
 }
 
 .prose h4 {
@@ -35,7 +41,7 @@
 }
 
 .prose ul {
-  @apply my-5 list-disc pl-5 marker:text-faint;
+  @apply my-5 list-[square] pl-5 marker:text-fg;
 }
 
 .prose ol {
@@ -52,15 +58,20 @@
 
 .prose img,
 .prose video {
-  @apply rounded-lg my-8;
+  @apply my-8 border-[3px] border-fg;
 }
 
 .prose a {
-  @apply underline decoration-line underline-offset-[3px] transition-colors duration-200 hover:decoration-muted;
+  @apply underline decoration-1 underline-offset-[3px];
+}
+
+.prose a:hover {
+  background: rgb(var(--accent));
+  color: rgb(var(--ink));
 }
 
 .prose pre {
-  @apply border rounded-lg p-5 my-6 overflow-x-auto text-[13.5px];
+  @apply my-8 overflow-x-auto border-2 p-5 text-[13.5px];
 }
 
 .prose pre .table {
@@ -77,15 +88,21 @@
 }
 
 .prose blockquote {
-  @apply my-6 border-l border-fg/20 pl-5 text-muted;
+  @apply my-10 border-l-4 border-accent pl-5 text-[1.1em] leading-relaxed text-fg/80;
 }
 
 .prose hr {
-  @apply my-12 mx-auto w-10 border-line;
+  @apply my-16 border-0 text-center text-faint;
+}
+
+.prose hr::after {
+  content: "✺ ✺ ✺";
+  letter-spacing: 1em;
+  font-family: var(--font-block);
 }
 
 .prose .expressive-code {
-  @apply my-6;
+  @apply my-8;
 }
 
 .table-wrapper {
@@ -110,5 +127,5 @@
 }
 
 .prose h2 + h3 {
-  @apply mt-6;
+  @apply mt-8;
 }

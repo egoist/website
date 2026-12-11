@@ -1,21 +1,11 @@
 ---
 import { site } from "~/config"
-
-/** where I am, used for the "local time" part of the line */
-const timeZone = "Asia/Shanghai"
 ---
 
-<p
-  class="now-line flex h-5 items-center gap-2 font-mono text-[12px] tracking-normal text-faint"
-  data-github={site.github}
-  data-timezone={timeZone}
-  aria-live="polite"
->
-  <span class="now-dot hidden size-1.5 shrink-0 rounded-full bg-[#34d058]" aria-hidden="true"></span>
+<span class="now-line" data-github={site.github} aria-live="polite">
+  <span class="now-dot hidden" aria-hidden="true"></span>
   <span class="now-push hidden"></span>
-  <span class="now-sep hidden" aria-hidden="true">·</span>
-  <span class="now-time"></span>
-</p>
+</span>
 
 <script>
   type PushEvent = { type: string; repo: { name: string }; created_at: string }
@@ -82,20 +72,7 @@ const timeZone = "Asia/Shanghai"
 
   for (const line of document.querySelectorAll<HTMLElement>(".now-line")) {
     const user = line.dataset.github!
-    const timeZone = line.dataset.timezone!
     const $ = (sel: string) => line.querySelector<HTMLElement>(sel)!
-
-    const clock = new Intl.DateTimeFormat("en-GB", {
-      timeZone,
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZoneName: "shortOffset",
-    })
-    const tick = () => {
-      $(".now-time").textContent = clock.format(new Date()).replace("GMT", "UTC")
-    }
-    tick()
-    setInterval(tick, 30_000)
 
     lastPush(user)
       .then((event) => {
@@ -109,12 +86,11 @@ const timeZone = "Asia/Shanghai"
         push.innerHTML = ""
         const link = document.createElement("a")
         link.href = `https://github.com/${repo}`
-        link.className = "text-muted transition-colors hover:text-fg"
+        link.className = "now-link"
         link.textContent = label
         push.append("pushed to ", link, ` ${ago(age)}`)
 
         push.classList.remove("hidden")
-        $(".now-sep").classList.remove("hidden")
         // green only while it's actually recent
         if (age < 24 * 60 * 60 * 1000) $(".now-dot").classList.remove("hidden")
       })

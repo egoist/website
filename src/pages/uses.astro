@@ -1,9 +1,13 @@
 ---
-import BlogLayout from "~/layouts/BlogLayout.astro"
+import OSLayout from "~/layouts/OSLayout.astro"
+import Window from "~/components/os/Window.astro"
 import { site } from "~/config"
 ---
 
-<BlogLayout title="Uses" description="A living document of the tools, software, and hardware I use for development">
+<OSLayout title="Uses" description="A living document of the tools, software, and hardware I use for development">
+  <Window id="uses" title="Uses.txt" url="/uses" kind="reader">
+  <article class="doc"><div class="doc-inner">
+  <h1 class="doc-title">Uses</h1>
   <div class="prose">
 
     
@@ -115,4 +119,7 @@ import { site } from "~/config"
       <br/> Last updated: 2026/11/08
     </p>
   </div>
-</BlogLayout>
+  </div></article>
+  <Fragment slot="status"><span>A living document</span><span>Last updated 2026/11/08</span></Fragment>
+  </Window>
+</OSLayout>

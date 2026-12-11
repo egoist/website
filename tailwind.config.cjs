@@ -9,6 +9,9 @@ module.exports = {
       fontFamily: {
         sans: [`"Inter Variable"`, ...defaultTheme.fontFamily.sans],
         mono: [`"Geist Mono Variable"`, ...defaultTheme.fontFamily.mono],
+        pixel: [`"Pixelify Sans"`, `"Inter Variable"`, ...defaultTheme.fontFamily.sans],
+        block: [`"Silkscreen"`, ...defaultTheme.fontFamily.mono],
+        term: [`"VT323"`, ...defaultTheme.fontFamily.mono],
       },
       colors: {
         bg: token("bg"),
@@ -18,12 +21,15 @@ module.exports = {
         line: token("line"),
         subtle: token("subtle"),
         card: token("card"),
+        accent: token("accent"),
+        chrome: token("chrome"),
+        ink: token("ink"),
       },
       borderColor: {
         DEFAULT: token("line"),
       },
       maxWidth: {
-        page: "36rem",
+        page: "44rem",
       },
     },
   },
