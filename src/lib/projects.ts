@@ -27,10 +27,10 @@ export const projects: Project[] = [
   },
   {
     id: "mygo-cloudmusic",
-    name: "MyGo 云音乐",
+    name: "MyGo Music",
     url: "https://music.egoist.dev/",
-    desc: "原生的网易云音乐桌面客户端",
-    descZh: "原生的网易云音乐桌面客户端",
+    desc: "A native music player for your files, and more with plugins",
+    descZh: "原生桌面音乐播放器，播放本地音乐，更多来源交给插件",
     icon: ICON("mygo-cloudmusic"),
     accent: "#e3122c",
   },
