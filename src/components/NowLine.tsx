@@ -71,6 +71,8 @@ export function NowLine() {
   })
   const [time, setTime] = createSignal(now(), { ownedWrite: true })
   onSettled(() => {
+    // the server rendered its own minute; show the browser's
+    setTime(now())
     const timer = setInterval(() => setTime(now()), 30_000)
     const user = site.github
     lastPush(user)

@@ -186,6 +186,18 @@ export function createI18n(initial: { pref: LangPref; locale: Locale }) {
     locale,
     t: () => dicts[locale()],
     date: (iso: string, style: "short" | "long" = "short") => dates[locale()][style].format(new Date(iso)),
+    /**
+     * Static pages are built in English, without the visitor's cookie: once
+     * in the browser, switch to the language they actually asked for.
+     */
+    sync() {
+      const saved = document.cookie.match(new RegExp(`(?:^|; )${LANG_COOKIE}=([^;]*)`))?.[1]
+      const next: LangPref = isPref(saved) ? saved : "auto"
+      const resolved = next === "auto" ? pickLocale(navigator.languages ?? [navigator.language]) : next
+      document.documentElement.lang = dicts[resolved].htmlLang
+      setPrefSignal(next)
+      setLocale(resolved)
+    },
     /** pick a language; "auto" follows the browser */
     setPref(next: LangPref) {
       const resolved = next === "auto" ? pickLocale(navigator.languages ?? [navigator.language]) : next
@@ -196,6 +208,13 @@ export function createI18n(initial: { pref: LangPref; locale: Locale }) {
     },
   }
 }
+
+/**
+ * Runs in <head>, before anything paints. A static page is built in English;
+ * if this visitor reads Chinese, hide the page until it has switched, so they
+ * never see the English first. Shows anyway after a moment if scripts fail.
+ */
+export const LANG_CHECK_SCRIPT = `(()=>{try{var d=document.documentElement,m=document.cookie.match(/(?:^|; )${LANG_COOKIE}=(en|zh)/),l=m?m[1]:((navigator.languages||[navigator.language]).map(function(x){x=x.toLowerCase();return x.indexOf("zh")===0?"zh":x.indexOf("en")===0?"en":""}).filter(Boolean)[0]||"en");if((l==="zh"?"zh-CN":"en")!==d.lang)d.classList.add("lang-pending")}catch(e){}})()`
 
 export type I18n = ReturnType<typeof createI18n>
 const I18nContext = createContext<I18n>()

@@ -19,7 +19,22 @@ export default defineConfig({
   },
   plugins: [
     cloudflare({ viteEnvironment: { name: "ssr" } }),
-    tanstackStart(),
+    tanstackStart({
+      // Every page is built once, as plain HTML that Cloudflare serves as a
+      // static file, found by following links from the home page. Donate
+      // stays rendered on request so its sponsor list is live, and /thanks
+      // is a redirect, not a page.
+      prerender: {
+        enabled: true,
+        crawlLinks: true,
+        // about.html, not about/index.html: Cloudflare serves /about from it
+        // as is, instead of redirecting to /about/
+        autoSubfolderIndex: false,
+        // pages and the feed, not the images that gallery tiles link to
+        filter: ({ path }) =>
+          !["/donate", "/thanks"].includes(path) && (path === "/rss.xml" || !/\.[a-z0-9]+$/i.test(path)),
+      },
+    }),
     // solid's plugin has to come after start's
     viteSolid({ ssr: true }),
     tailwindcss(),

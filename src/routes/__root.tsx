@@ -1,12 +1,12 @@
 /// <reference types="vite/client" />
-import { HeadContent, Outlet, Scripts, createRootRoute, useRouter } from "@tanstack/solid-router"
+import { HeadContent, Outlet, Scripts, createRootRoute, useLocation, useRouter } from "@tanstack/solid-router"
 import type { JSX } from "@solidjs/web"
 import { onSettled, untrack } from "solid-js"
 import { site } from "~/config"
 import { Header } from "~/components/Header"
 import { Footer, Page } from "~/components/Page"
 import { warmContent } from "~/lib/content"
-import { createI18n, getLang, htmlLangOf, I18nProvider, useI18n } from "~/lib/i18n"
+import { createI18n, getLang, htmlLangOf, I18nProvider, LANG_CHECK_SCRIPT, useI18n } from "~/lib/i18n"
 import appCss from "~/styles/app.css?url"
 // the same files app.css points at; preloading starts them with the CSS
 // instead of after it, which on a slow link is a whole round trip sooner
@@ -37,9 +37,6 @@ export const Route = createRootRoute({
   // the language only needs reading once per page load; switching is client-side
   loader: () => getLang(),
   shouldReload: false,
-  // the server renders the document, <head> and meta (from every route's
-  // loader and head); the browser renders the page itself
-  ssr: "data-only",
   shellComponent: RootDocument,
   component: Root,
   notFoundComponent: NotFound,
@@ -51,6 +48,9 @@ function Root() {
   const router = useRouter()
 
   onSettled(() => {
+    i18n.sync()
+    document.documentElement.classList.remove("lang-pending")
+
     // posts, the gallery and every route are static chunks; have them ready
     // before the first click
     const idle = window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 1500))
@@ -91,11 +91,12 @@ function Root() {
 /** an address nothing lives at, inside the usual page */
 export function NotFound() {
   const i18n = useI18n()
+  const location = useLocation()
   const t = () => i18n.t().notFound
   return (
     <Page title={t().title}>
       <div class="prose">
-        <p class="text-muted">{t().text(typeof location === "undefined" ? "" : location.pathname)}</p>
+        <p class="text-muted">{t().text(location().pathname)}</p>
         <p>
           <a href="/">{t().home}</a>
         </p>
@@ -109,6 +110,10 @@ function RootDocument(props: { children: JSX.Element }) {
   return (
     <html lang={htmlLangOf(lang()?.locale ?? "en")}>
       <head>
+        {/* before the page paints: gallery tiles wait, hidden, for their
+            entrance instead of showing and then vanishing */}
+        <script innerHTML={`document.documentElement.classList.add("gl-js")`} />
+        <script innerHTML={LANG_CHECK_SCRIPT} />
         <HeadContent />
       </head>
       <body>
