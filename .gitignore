@@ -10,3 +10,13 @@ public/feed.json
 generated/
 .contentlayer
 .astro
+
+# build-time content (scripts/build-content.ts)
+src/generated/
+public/content/
+public/gallery/
+public/og/
+.wrangler/
+src/routeTree.gen.ts
+worker-configuration.d.ts
+.dev.vars

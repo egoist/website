@@ -1,0 +1,193 @@
+/* long-form text inside reader windows */
+
+.prose {
+  font-family: var(--font-sans);
+  font-size: 16.5px;
+  line-height: 1.75;
+  color: rgb(var(--fg) / 0.9);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  user-select: text;
+}
+
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose > :last-child {
+  margin-bottom: 0;
+}
+
+.prose h2 {
+  margin: 3.5rem 0 1rem;
+  font-family: var(--font-pixel);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.prose h2::before {
+  content: "#";
+  margin-right: 0.5rem;
+  color: var(--yellow);
+  -webkit-text-stroke: 1px rgb(var(--on-accent));
+}
+
+.prose h3 {
+  margin: 2.5rem 0 0.75rem;
+  font-family: var(--font-pixel);
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.prose h2 + h3 {
+  margin-top: 2rem;
+}
+
+.prose h4 {
+  margin: 2rem 0 0.5rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.prose :where(h2, h3, h4) a {
+  text-decoration: none;
+}
+
+.prose p {
+  margin: 1.25rem 0;
+}
+
+.prose strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.prose ul {
+  margin: 1.25rem 0;
+  padding-left: 1.25rem;
+  list-style: square;
+}
+
+.prose ol {
+  margin: 1.25rem 0;
+  padding-left: 1.25rem;
+  list-style: decimal;
+}
+
+.prose li {
+  margin: 0.375rem 0;
+  padding-left: 0.25rem;
+}
+
+.prose li::marker {
+  color: var(--ink);
+}
+
+.prose li > ul {
+  margin: 0.25rem 0;
+}
+
+.prose img,
+.prose video {
+  height: auto;
+  margin: 2rem 0;
+  border: var(--b) solid var(--ink);
+}
+
+.prose a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.prose a:hover {
+  background: var(--yellow);
+  color: rgb(var(--on-accent));
+}
+
+.prose :not(pre) > code {
+  padding: 0.15em 0.3em;
+  background: rgb(var(--subtle));
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+}
+
+.prose blockquote {
+  margin: 2.5rem 0;
+  padding-left: 1.25rem;
+  border-left: 4px solid var(--yellow);
+  font-size: 1.1em;
+  color: rgb(var(--fg) / 0.8);
+}
+
+.prose hr {
+  margin: 4rem 0;
+  border: 0;
+  text-align: center;
+  color: rgb(var(--faint));
+}
+
+.prose hr::after {
+  content: "✺ ✺ ✺";
+  letter-spacing: 1em;
+  font-family: var(--font-block);
+}
+
+.prose .expressive-code {
+  margin: 2rem 0;
+}
+
+.prose .expressive-code .copy.is-copied button::after {
+  content: "Copied";
+}
+
+.prose .callout {
+  margin: 2rem 0;
+  padding: 1.25rem 1.5rem;
+  border: var(--b) solid var(--ink);
+  background: rgb(var(--card));
+  box-shadow: 5px 5px 0 var(--yellow);
+}
+
+.prose .callout > :first-child {
+  margin-top: 0;
+}
+
+.prose .callout > :last-child {
+  margin-bottom: 0;
+}
+
+.prose .table-wrapper {
+  width: 100%;
+  margin: 1.5rem 0;
+  overflow: auto;
+  font-size: 14px;
+}
+
+.prose .table-wrapper table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.prose .table-wrapper th {
+  border-bottom: 2px solid var(--ink);
+  text-align: left;
+  font-weight: 500;
+  color: rgb(var(--muted));
+}
+
+.prose .table-wrapper :is(th, td) {
+  padding: 0.5rem 1rem 0.5rem 0;
+}
+
+.prose .table-wrapper tbody tr {
+  border-bottom: 1px solid rgb(var(--fg) / 0.2);
+}
+
+.prose .text-muted {
+  color: rgb(var(--muted));
+}
