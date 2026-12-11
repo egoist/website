@@ -5,6 +5,6 @@ export function getRouter() {
   return createRouter({
     routeTree,
     defaultPreload: "intent",
-    scrollRestoration: false,
+    scrollRestoration: true,
   })
 }

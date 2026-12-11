@@ -1,39 +1,29 @@
 /// <reference types="vite/client" />
-import { HeadContent, Scripts, createRootRoute } from "@tanstack/solid-router"
+import { HeadContent, Outlet, Scripts, createRootRoute, useRouter } from "@tanstack/solid-router"
 import type { JSX } from "@solidjs/web"
+import { onSettled, untrack } from "solid-js"
 import { site } from "~/config"
-import { OS } from "~/os/OS"
-import { getLang, htmlLangOf } from "~/os/i18n"
+import { Header } from "~/components/Header"
+import { Footer, Page } from "~/components/Page"
+import { warmContent } from "~/lib/content"
+import { createI18n, getLang, htmlLangOf, I18nProvider, useI18n } from "~/lib/i18n"
 import appCss from "~/styles/app.css?url"
-import fonts from "~/generated/fonts.json"
 // the same files app.css points at; preloading starts them with the CSS
 // instead of after it, which on a slow link is a whole round trip sooner
-import pixelify400 from "@fontsource/pixelify-sans/files/pixelify-sans-latin-400-normal.woff2?url"
-import pixelify500 from "@fontsource/pixelify-sans/files/pixelify-sans-latin-500-normal.woff2?url"
-import pixelify600 from "@fontsource/pixelify-sans/files/pixelify-sans-latin-600-normal.woff2?url"
-import pixelify700 from "@fontsource/pixelify-sans/files/pixelify-sans-latin-700-normal.woff2?url"
-import silkscreen400 from "@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff2?url"
-import silkscreen700 from "@fontsource/silkscreen/files/silkscreen-latin-700-normal.woff2?url"
-import vt323 from "@fontsource/vt323/files/vt323-latin-400-normal.woff2?url"
+import inter from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url"
+import geistMono from "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url"
 
-const preloadFonts = [
-  pixelify400,
-  pixelify500,
-  pixelify600,
-  pixelify700,
-  silkscreen400,
-  silkscreen700,
-  vt323,
-  // the Writing list's Chinese titles use it on every visit
-  fonts.cjk,
-].map((href) => ({ rel: "preload", href, as: "font", type: "font/woff2", crossorigin: "anonymous" }) as const)
+const preloadFonts = [inter, geistMono].map(
+  (href) => ({ rel: "preload", href, as: "font", type: "font/woff2", crossorigin: "anonymous" }) as const,
+)
 
 export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charset: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#fdc50d" },
+      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "theme-color", content: "#fafaf9", media: "(prefers-color-scheme: light)" },
+      { name: "theme-color", content: "#111110", media: "(prefers-color-scheme: dark)" },
       { property: "og:site_name", content: site.title },
       { name: "google-adsense-account", content: "ca-pub-4882368575250522" },
     ],
@@ -47,21 +37,71 @@ export const Route = createRootRoute({
   // the language only needs reading once per page load; switching is client-side
   loader: () => getLang(),
   shouldReload: false,
-  // The server renders the document, <head> and meta (from every route's
-  // loader and head), but not the desktop. Windows and icons are placed by
-  // the screen size and where you left them, which only the browser knows,
-  // so the browser draws them once, in place, instead of correcting the
-  // server's guess after the page shows.
+  // the server renders the document, <head> and meta (from every route's
+  // loader and head); the browser renders the page itself
   ssr: "data-only",
   shellComponent: RootDocument,
-  // every page is windows on one desktop; routes only say which windows
   component: Root,
-  notFoundComponent: () => null,
+  notFoundComponent: NotFound,
 })
 
 function Root() {
   const lang = Route.useLoaderData()
-  return <OS lang={lang()} />
+  const i18n = createI18n(untrack(() => lang()) ?? { pref: "auto", locale: "en" })
+  const router = useRouter()
+
+  onSettled(() => {
+    // posts, the gallery and every route are static chunks; have them ready
+    // before the first click
+    const idle = window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 1500))
+    idle(() => {
+      warmContent()
+      for (const route of Object.values(router.routesById)) void router.loadRouteChunk(route)?.catch(() => {})
+    })
+
+    // links inside a post's HTML stay in the app instead of reloading the page
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>(".prose a[href]")
+      if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return
+      const url = new URL(a.href)
+      if (url.origin !== location.origin) return
+      if (/\.[a-z0-9]+$/i.test(url.pathname)) return // files: rss.xml, images, videos
+      if (url.pathname === location.pathname && url.hash) return // in-page anchors
+      e.preventDefault()
+      void router.navigate({ href: url.pathname + url.search + url.hash })
+    }
+    document.addEventListener("click", onClick)
+    return () => document.removeEventListener("click", onClick)
+  })
+
+  return (
+    <I18nProvider value={i18n}>
+      {/* the page warms to the color of the project or image you hover */}
+      <div class="ambient" aria-hidden="true" />
+      <div class="mx-auto max-w-page px-5 pt-10 pb-16 sm:pt-16">
+        <Header />
+        <Outlet />
+        <Footer />
+      </div>
+    </I18nProvider>
+  )
+}
+
+/** an address nothing lives at, inside the usual page */
+export function NotFound() {
+  const i18n = useI18n()
+  const t = () => i18n.t().notFound
+  return (
+    <Page title={t().title}>
+      <div class="prose">
+        <p class="text-muted">{t().text(typeof location === "undefined" ? "" : location.pathname)}</p>
+        <p>
+          <a href="/">{t().home}</a>
+        </p>
+      </div>
+    </Page>
+  )
 }
 
 function RootDocument(props: { children: JSX.Element }) {
@@ -71,7 +111,7 @@ function RootDocument(props: { children: JSX.Element }) {
       <head>
         <HeadContent />
       </head>
-      <body class="os">
+      <body>
         {props.children}
         <Scripts />
         {import.meta.env.PROD && <script defer data-domain="egoist.dev" src="https://tt.egoist.dev/js/script.js" />}

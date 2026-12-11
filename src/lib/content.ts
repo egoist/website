@@ -17,7 +17,11 @@ export type PostMeta = {
   minutes: number
 }
 
-export type Post = PostMeta & { html: string }
+export type Post = PostMeta & {
+  /** h2 and h3, for the table of contents beside a long post */
+  headings: { depth: number; slug: string; text: string }[]
+  html: string
+}
 
 export type GalleryItem = {
   id: string
@@ -38,7 +42,7 @@ const loadGallery = async () => (await import("~/generated/gallery.json")).defau
 export async function getHome() {
   const [posts, gallery] = await Promise.all([loadPosts(), loadGallery()])
   return {
-    posts: posts.filter((p) => p.date && !p.isPage).map(({ html: _, ...meta }) => meta),
+    posts: posts.filter((p) => p.date && !p.isPage).map(({ html: _, headings: __, ...meta }) => meta),
     galleryCount: gallery.length,
   }
 }
@@ -50,11 +54,6 @@ export async function getPost(slug: string) {
 }
 
 export const getGallery = () => loadGallery()
-
-export async function getStats() {
-  const [posts, gallery] = await Promise.all([loadPosts(), loadGallery()])
-  return { posts: posts.filter((p) => p.date && !p.isPage).length, images: gallery.length }
-}
 
 /** fetch the content chunks ahead of the first click, once the page is idle */
 export function warmContent() {

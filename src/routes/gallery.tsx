@@ -1,21 +1,22 @@
 import { createFileRoute } from "@tanstack/solid-router"
-import { docTitle, seo } from "~/lib/seo"
+import { Gallery } from "~/components/Gallery"
+import { Page } from "~/components/Page"
 import { getGallery } from "~/lib/content"
+import { useI18n } from "~/lib/i18n"
+import { seo } from "~/lib/seo"
 
 export const Route = createFileRoute("/gallery")({
   loader: () => getGallery(),
   head: () => seo({ title: "Gallery", description: "低空飞行的图片", og: "gallery" }),
-  staticData: {
-    windows: (items) => [
-      {
-        id: "gallery",
-        kind: "gallery",
-        title: `Gallery — ${items?.length ?? 0} items`,
-        url: "/gallery",
-        docTitle: docTitle("Gallery"),
-        data: items,
-      },
-    ],
-  },
-  component: () => null,
+  component: GalleryPage,
 })
+
+function GalleryPage() {
+  const items = Route.useLoaderData()
+  const i18n = useI18n()
+  return (
+    <Page title={i18n.t().gallery.title}>
+      <Gallery items={items()} />
+    </Page>
+  )
+}

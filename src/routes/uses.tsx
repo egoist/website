@@ -1,5 +1,9 @@
 import { createFileRoute } from "@tanstack/solid-router"
-import { docTitle, seo } from "~/lib/seo"
+import { Show } from "solid-js"
+import { Page } from "~/components/Page"
+import usesHtml from "~/content/uses.html?raw"
+import { useI18n } from "~/lib/i18n"
+import { seo } from "~/lib/seo"
 
 export const Route = createFileRoute("/uses")({
   head: () =>
@@ -8,8 +12,19 @@ export const Route = createFileRoute("/uses")({
       description: "A living document of the tools, software, and hardware I use for development",
       og: "uses",
     }),
-  staticData: {
-    windows: () => [{ id: "uses", kind: "uses", title: "Uses.txt", url: "/uses", docTitle: docTitle("Uses") }],
-  },
-  component: () => null,
+  component: Uses,
 })
+
+function Uses() {
+  const i18n = useI18n()
+  const t = () => i18n.t().uses
+  return (
+    <Page title={t().title}>
+      <Show when={t().note}>
+        <p class="mb-5 text-sm text-faint">{t().note}</p>
+      </Show>
+      {/* the list itself is only written in English */}
+      <div class="prose" lang="en" innerHTML={usesHtml} />
+    </Page>
+  )
+}
