@@ -1559,68 +1559,62 @@ ol {
     display: none;
   }
 
+  /* a phone: a home screen of icons, and one app at a time over it */
   .desktop {
-    display: flex;
-    height: auto;
-    min-height: calc(100dvh - var(--menubar-h));
-    flex-direction: column;
-    gap: 24px;
-    /* room to scroll the last card out from under the dock */
-    padding: 18px 14px calc(var(--dock-h) + 24px);
-    overflow: visible;
+    height: calc(100dvh - var(--menubar-h));
     touch-action: auto;
   }
 
-  .windows,
   .icons {
     position: static;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-content: start;
+    gap: 22px 4px;
+    padding: 28px 12px;
     pointer-events: auto;
   }
 
-  .windows {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-  }
-
   .win {
-    position: relative !important;
-    left: auto !important;
-    top: auto !important;
+    position: absolute !important;
+    inset: 0 !important;
     width: auto !important;
     height: auto !important;
-    translate: none !important;
-    /* newest first, and fixed: a touch that brings a window forward to
-       scroll it mustn't reshuffle the stack */
-    order: calc(var(--seq) * -1);
-    /* revealed from the dock, it lands below the sticky menu bar */
-    scroll-margin-top: calc(var(--menubar-h) + 18px);
     min-width: 0;
-    margin-right: 6px;
-    box-shadow: 6px 6px 0 rgb(var(--shadow));
+    translate: none !important;
+    border-width: 0;
+    box-shadow: none;
+    pointer-events: auto;
+  }
+
+  /* only ever one, but never show more than the front one */
+  .win:not(.is-active) {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .win {
+      animation: app-open 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+  }
+
+  /* inside an app the dock steps aside, as on a phone; home has it */
+  .os:has(.win.is-active) .dock-wrap {
+    display: none;
   }
 
   .win-body {
-    overflow: visible;
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
   .win-zoom,
-  .win-grow,
-  .win.is-minimized {
+  .win-min,
+  .win-grow {
     display: none;
   }
 
   .win-status {
     padding-right: 12px;
-  }
-
-  .icons {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px 4px;
-    padding: 16px 8px;
-    border: var(--b) solid var(--ink);
-    background: rgb(var(--bg) / 0.4);
   }
 
   .icon {
@@ -1646,5 +1640,12 @@ ol {
 @media (prefers-reduced-motion: reduce) {
   .welcome-cursor {
     animation: none;
+  }
+}
+
+@keyframes app-open {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
   }
 }

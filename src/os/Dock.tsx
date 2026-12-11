@@ -57,7 +57,7 @@ export function Dock() {
               minimized={win.minimized}
               win={win.id}
               active={wm.store.active === win.id}
-              onClick={() => wm.focus(win.id, { reveal: true })}
+              onClick={() => wm.focus(win.id)}
             >
               {win.kind === "app" ? (
                 <img

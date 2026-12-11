@@ -32,7 +32,11 @@ const DOCK_ROOM = 92
 // pinned windows to odd places; start everyone fresh
 const WIN_STORE = "egoistos:windows:v3"
 const ICON_STORE = "egoistos:icons:v2"
-export const STACKED_QUERY = "(max-width: 767px)"
+/**
+ * Phones work like phones: one app at a time, full screen, over a home screen
+ * of icons. Opening something replaces what was open; closing it goes home.
+ */
+export const PHONE_QUERY = "(max-width: 767px)"
 /** closes the front window. Command/Ctrl+W is the browser's: it closes the tab */
 export const CLOSE_SHORTCUT = "alt+w"
 /** opens the Keyboard Shortcuts window */
@@ -215,7 +219,13 @@ export function createWM() {
   const currentPath = () => untrack(() => location().pathname)
 
   const [ready, setReady] = createSignal(false, { ownedWrite: true })
-  const [stacked, setStacked] = createSignal(matchMedia(STACKED_QUERY).matches, { ownedWrite: true })
+  const [phone, setPhone] = createSignal(matchMedia(PHONE_QUERY).matches, { ownedWrite: true })
+  /**
+   * On a phone, the window you last had open on each page. Several windows
+   * share a page (Welcome, Writing and me.png are all /), so coming Back to
+   * it reopens the one you were in, not just the page's first.
+   */
+  const lastOn = new Map<string, string>()
 
   // what a click asked for, picked up once its navigation lands
   let pending: { focus?: string; from?: DOMRect } = {}
@@ -248,7 +258,6 @@ export function createWM() {
     const win: Win = {
       ...spec,
       z: ++topZ,
-      seq: topZ,
       shaded: false,
       restore: null,
       measured: !spec.width,
@@ -258,7 +267,8 @@ export function createWM() {
     return win
   }
 
-  const initial = untrack(routeSpecs)
+  // a phone opens just the page's front window
+  const initial = untrack(phone) ? untrack(routeSpecs).slice(-1) : untrack(routeSpecs)
   const initialBoxes: Record<string, Box> = {}
   for (const spec of initial) {
     initialBoxes[spec.id] = boxFor(spec, Object.values(initialBoxes))
@@ -275,7 +285,7 @@ export function createWM() {
   const handle = usePrimitive(desktop, () => ({
     initialBoxes,
     initialPositions,
-    stacked: stacked(),
+    stacked: phone(),
     labelOf: (key: string) => labels.get(key),
     onArrangeWindows: (boxes: Record<string, Box>) => {
       // only the windows a person moved or resized; the rest keep opening fresh
@@ -312,6 +322,16 @@ export function createWM() {
   /* --- opening ------------------------------------------------------ */
 
   function open(all: WinSpec[], opts: { focus?: string; from?: DOMRect } = {}) {
+    // a phone shows one app: the one asked for, else the one you were in on
+    // this page, else the page's front window; whatever was open makes way
+    if (untrack(phone) && all.length) {
+      const remembered = lastOn.get(currentPath())
+      const want =
+        all.find((s) => s.id === opts.focus) ?? all.find((s) => s.id === remembered) ?? all.at(-1)!
+      for (const id of [...meta.keys()]) if (id !== want.id) dismiss(id)
+      all = [want]
+      opts = { ...opts, focus: want.id }
+    }
     // asking for one window of a page (Writing, Welcome.txt) opens just that
     // one; landing on the page itself opens all of its windows
     const one = opts.focus ? all.filter((s) => s.id === opts.focus) : []
@@ -335,7 +355,7 @@ export function createWM() {
     // bring the whole page forward, the one asked for last
     const target = opts.focus ?? specs.at(-1)!.id
     for (const spec of specs) if (spec.id !== target) raise(spec.id)
-    focus(target, { url: false, reveal: true })
+    focus(target, { url: false })
   }
 
   function raise(id: string) {
@@ -344,17 +364,10 @@ export function createWM() {
 
   /* --- focus and the address bar ------------------------------------ */
 
-  /**
-   * `reveal`: on a phone, where windows are stacked down the page, scroll to
-   * it. Only for asking from elsewhere (the dock, a link), never for a touch
-   * on the window itself, which may be someone scrolling.
-   */
-  function focus(id: string, opts: { url?: boolean; reveal?: boolean } = {}) {
+  function focus(id: string, opts: { url?: boolean } = {}) {
     const win = find(id)
     if (!win) return
-    if (opts.reveal && untrack(stacked)) {
-      requestAnimationFrame(() => winEl(id)?.scrollIntoView({ block: "start", behavior: "smooth" }))
-    }
+    if (win.url) lastOn.set(win.url, id)
     // asking for a window that's in the dock brings it back out
     if (win.minimized) unminimize(id)
     if (activeId !== id || win.z !== topZ) raise(id)
@@ -407,13 +420,10 @@ export function createWM() {
     if (activeId) close(activeId)
   }
 
-  function close(id: string, to?: Element | null) {
-    const win = find(id)
-    if (!win) return
-    const box = handle.state.boxes[id]
-    const wasActive = activeId === id
+  /** take a window away, and nothing else: no animation, no focusing the next */
+  function dismiss(id: string) {
     meta.delete(id)
-    if (wasActive) activeId = null
+    if (activeId === id) activeId = null
     setStore((s) => {
       s.wins = s.wins.filter((w) => w.id !== id)
       if (s.active === id) s.active = null
@@ -421,6 +431,14 @@ export function createWM() {
     const boxes = { ...handle.state.boxes }
     delete boxes[id]
     api().setBoxes(boxes)
+  }
+
+  function close(id: string, to?: Element | null) {
+    const win = find(id)
+    if (!win) return
+    const box = handle.state.boxes[id]
+    const wasActive = activeId === id
+    dismiss(id)
     const icon = to ?? iconFor(id)
     if (box && icon) zoomRects(icon.getBoundingClientRect(), box, "close")
 
@@ -437,13 +455,14 @@ export function createWM() {
   function toggleZoom(id: string) {
     const win = find(id)
     const box = handle.state.boxes[id]
-    if (!win || !box || untrack(stacked)) return
+    if (!win || !box || untrack(phone)) return
     const next = win.restore ?? { x: 8, y: 8, width: size.W - 24, height: size.H - DOCK_ROOM - 16 }
     patch(id, { restore: win.restore ? null : { ...box } })
     api().resize.resizeTo(id, next)
   }
 
   function toggleShade(id: string) {
+    if (untrack(phone)) return
     const win = find(id)
     if (win) patch(id, { shaded: !win.shaded })
   }
@@ -453,7 +472,7 @@ export function createWM() {
   const MINIMIZE_MS = 520
   const GENIE_EASE = "cubic-bezier(0.4, 0, 0.6, 1)"
   const winEl = (id: string) => document.querySelector<HTMLElement>(`.win[data-win="${CSS.escape(id)}"]`)
-  const animated = () => !untrack(stacked) && !matchMedia("(prefers-reduced-motion: reduce)").matches
+  const animated = () => !untrack(phone) && !matchMedia("(prefers-reduced-motion: reduce)").matches
 
   /**
    * The macOS genie, roughly: the window's bottom edge pinches towards the
@@ -487,7 +506,8 @@ export function createWM() {
 
   function minimize(id: string) {
     const win = find(id)
-    if (!win || win.minimized) return
+    // a phone has no dock to put windows in: closing goes home
+    if (!win || win.minimized || untrack(phone)) return
     const el = winEl(id)
     // the new dock item appears just before the trash, so aim there
     const target = document.querySelector('.dock-item[data-icon="trash"]')?.getBoundingClientRect()
@@ -566,7 +586,7 @@ export function createWM() {
   /* --- zoom rects: the outline animation between an icon and a window */
 
   function zoomRects(a: DOMRect, b: Box, dir: "open" | "close") {
-    if (!zoomLayer || !desktopEl || untrack(stacked)) return
+    if (!zoomLayer || !desktopEl || untrack(phone)) return
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return
     const base = desktopEl.getBoundingClientRect()
     const from = { x: a.left - base.left, y: a.top - base.top, width: a.width, height: a.height }
@@ -619,8 +639,8 @@ export function createWM() {
   const mountZoomLayer = (el: HTMLElement) => (zoomLayer = el)
 
   onSettled(() => {
-    const mq = matchMedia(STACKED_QUERY)
-    setStacked(mq.matches)
+    const mq = matchMedia(PHONE_QUERY)
+    setPhone(mq.matches)
     // the first render already used the real screen; this only corrects for
     // anything the estimate above missed (a scrollbar, say), before paint
     layout()
@@ -639,7 +659,11 @@ export function createWM() {
         api().setPositions({ ...iconPositions(size.W, size.H - DOCK_ROOM), ...savedIcons })
       })
     }
-    const onMq = () => setStacked(mq.matches)
+    const onMq = () => {
+      setPhone(mq.matches)
+      // narrowed to a phone with several windows open: keep the front one
+      if (mq.matches && activeId) for (const id of [...meta.keys()]) if (id !== activeId) dismiss(id)
+    }
     addEventListener("resize", onResize)
     mq.addEventListener("change", onMq)
     return () => {
@@ -668,7 +692,7 @@ export function createWM() {
     store,
     handle: handle as PrimitiveHandle<typeof desktop>,
     ready,
-    stacked,
+    phone,
     open,
     openLocal,
     focus,
