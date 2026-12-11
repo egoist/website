@@ -322,19 +322,6 @@ ol {
   user-select: none;
 }
 
-/* The server lays windows out for the screen size the browser reported last
-   time. The desktop shows straight away; if the browser finds a different
-   size, windows and icons glide to their places for a moment. */
-@media (prefers-reduced-motion: no-preference) {
-  .desktop.is-settling :is(.win, .icon) {
-    transition:
-      left 0.35s ease,
-      top 0.35s ease,
-      width 0.35s ease,
-      height 0.35s ease;
-  }
-}
-
 .windows,
 .icons,
 .zoom-layer {

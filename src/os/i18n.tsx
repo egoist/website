@@ -36,24 +36,13 @@ const fromAcceptLanguage = (header: string | undefined) =>
       .map((p) => p.tag),
   )
 
-/** the desktop size the browser saw last, so the server can lay windows out for it */
-export const SCREEN_COOKIE = "egoistos-screen"
-export type Screen = { W: number; H: number }
-
-const parseScreen = (value: string | undefined): Screen | undefined => {
-  const m = value?.match(/^(\d{3,4})x(\d{3,4})$/)
-  if (!m) return
-  const [W, H] = [Number(m[1]), Number(m[2])]
-  return W >= 320 && H >= 320 ? { W, H } : undefined
-}
-
 /** what the server needs to render the page as this visitor will see it */
 export const getLang = createServerFn().handler(async () => {
   const { getCookie, getRequestHeader } = await import("@tanstack/solid-start/server")
   const saved = getCookie(LANG_COOKIE)
   const pref: LangPref = isPref(saved) ? saved : "auto"
   const locale: Locale = pref === "auto" ? fromAcceptLanguage(getRequestHeader("accept-language")) : pref
-  return { pref, locale, screen: parseScreen(getCookie(SCREEN_COOKIE)) }
+  return { pref, locale }
 })
 
 /* ------------------------------------------------------------------ */

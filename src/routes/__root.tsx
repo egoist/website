@@ -47,6 +47,12 @@ export const Route = createRootRoute({
   // the language only needs reading once per page load; switching is client-side
   loader: () => getLang(),
   shouldReload: false,
+  // The server renders the document, <head> and meta (from every route's
+  // loader and head), but not the desktop. Windows and icons are placed by
+  // the screen size and where you left them, which only the browser knows,
+  // so the browser draws them once, in place, instead of correcting the
+  // server's guess after the page shows.
+  ssr: "data-only",
   shellComponent: RootDocument,
   // every page is windows on one desktop; routes only say which windows
   component: Root,
@@ -55,7 +61,7 @@ export const Route = createRootRoute({
 
 function Root() {
   const lang = Route.useLoaderData()
-  return <OS lang={lang()} screen={lang()?.screen} />
+  return <OS lang={lang()} />
 }
 
 function RootDocument(props: { children: JSX.Element }) {

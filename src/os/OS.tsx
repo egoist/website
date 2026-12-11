@@ -4,24 +4,24 @@ import { For, onSettled, untrack } from "solid-js"
 import { desktop } from "./desktop"
 import { Dock } from "./Dock"
 import { Glyph } from "./Glyph"
-import { createI18n, I18nProvider, useI18n, type LangPref, type Locale, type Screen } from "./i18n"
+import { createI18n, I18nProvider, useI18n, type LangPref, type Locale } from "./i18n"
 import { MenuBar } from "./MenuBar"
 import { Window } from "./Window"
 import { CLOSE_SHORTCUT, createWM, desktopIcons, HELP_SHORTCUT, useWM, WMProvider } from "./wm"
 import { shortcutsSpec } from "./windows/system"
 
 /** the whole OS: menu bar, desktop and dock */
-export function OS(props: { lang?: { pref: LangPref; locale: Locale }; screen?: Screen }) {
+export function OS(props: { lang?: { pref: LangPref; locale: Locale } }) {
   const i18n = createI18n(untrack(() => props.lang) ?? { pref: "auto", locale: "en" })
   return (
     <I18nProvider value={i18n}>
-      <Desktop screen={untrack(() => props.screen)} />
+      <Desktop />
     </I18nProvider>
   )
 }
 
-function Desktop(props: { screen?: Screen }) {
-  const wm = createWM(untrack(() => props.screen))
+function Desktop() {
+  const wm = createWM()
 
   // Option+W (Alt+W) closes the front window. Command/Ctrl+W belongs to the
   // browser, which closes the tab and won't let a page take it.

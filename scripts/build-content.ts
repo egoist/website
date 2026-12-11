@@ -99,15 +99,27 @@ const isFresh = (out: string, src: string) =>
   existsSync(out) && statSync(out).mtimeMs >= statSync(src).mtimeMs
 
 /** copy (and shrink, for images) a post's asset into public/, return its URL */
+// bump to give every published post image a new name (and so skip caches)
+// when the way they're made changes
+const ASSET_VERSION = "2"
+/** files written this run; anything else left in public/content is stale */
+const published = new Set<string>()
+
 async function publishAsset(slug: string, file: string) {
   const rel = path.relative(BLOG, file)
   const isImage = /\.(png|jpe?g)$/i.test(file)
-  const outRel = isImage ? rel.replace(/\.(png|jpe?g)$/i, ".webp") : rel
+  // the name carries a hash of the file, since /content/* is cached for a
+  // week: a changed image must get a new URL to be seen
+  const hash = crypto.createHash("sha1").update(ASSET_VERSION).update(readFileSync(file)).digest("hex").slice(0, 8)
+  const outRel = rel.replace(/(\.[^.\/]+)$/, (ext) => `-${hash}${isImage ? ".webp" : ext}`)
   const out = path.join(PUBLIC, "content", slug, outRel)
-  if (!isFresh(out, file)) {
+  published.add(out)
+  if (!existsSync(out)) {
     await fs.mkdir(path.dirname(out), { recursive: true })
     if (isImage) {
-      await sharp(file).resize({ width: 1800, withoutEnlargement: true }).webp({ quality: 84 }).toFile(out)
+      // rotate() turns the photo upright from its EXIF orientation: phones
+      // store pictures sideways with a note, and WebP doesn't keep the note
+      await sharp(file).rotate().resize({ width: 1800, withoutEnlargement: true }).webp({ quality: 84 }).toFile(out)
     } else {
       await fs.copyFile(file, out)
     }
@@ -271,6 +283,11 @@ const contentDir = path.join(PUBLIC, "content")
 const slugs = new Set(posts.map((p) => p.slug))
 for (const dir of existsSync(contentDir) ? await fs.readdir(contentDir) : [])
   if (!slugs.has(dir)) await fs.rm(path.join(contentDir, dir), { recursive: true, force: true })
+// and neither should the old copies of images that were replaced
+for (const entry of existsSync(contentDir) ? await fs.readdir(contentDir, { recursive: true, withFileTypes: true }) : []) {
+  const file = path.join(entry.parentPath, entry.name)
+  if (entry.isFile() && !published.has(file)) await fs.rm(file)
+}
 console.log(`posts    ${posts.length} compiled`)
 
 /* ------------------------------------------------------------------ */
@@ -315,7 +332,7 @@ async function variants(file: string, base: string, widths: number[], quality: n
   for (const w of [...new Set(widths.map((w) => Math.min(w, width)))]) {
     const name = `${base}-${w}.webp`
     const target = path.join(PUBLIC, "gallery", name)
-    if (!isFresh(target, file)) await sharp(file).resize({ width: w }).webp({ quality }).toFile(target)
+    if (!isFresh(target, file)) await sharp(file).rotate().resize({ width: w }).webp({ quality }).toFile(target)
     out.push({ w, url: `/gallery/${name}` })
   }
   return out
@@ -336,12 +353,15 @@ const galleryFiles = (await fs.readdir(GALLERY))
 const gallery = await Promise.all(
   galleryFiles.map(async (name, index) => {
     const file = path.join(GALLERY, name)
-    const { width = 0, height = 0 } = await sharp(file).metadata()
+    // the size as shown, after any EXIF rotation
+    const info = await sharp(file).metadata()
+    const width = info.autoOrient?.width ?? info.width ?? 0
+    const height = info.autoOrient?.height ?? info.height ?? 0
     const base = name.replace(/\.[^.]+$/, "")
     const mtime = statSync(file).mtimeMs
     let meta = cache[name]
     if (!meta || meta.mtime !== mtime) {
-      const lqip = await sharp(file).resize(16, 16, { fit: "inside" }).webp({ quality: 50 }).toBuffer()
+      const lqip = await sharp(file).rotate().resize(16, 16, { fit: "inside" }).webp({ quality: 50 }).toBuffer()
       meta = { mtime, tint: await vividColor(file), lqip: `data:image/webp;base64,${lqip.toString("base64")}` }
       cache[name] = meta
     }

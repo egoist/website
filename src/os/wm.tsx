@@ -19,11 +19,10 @@ import {
   useContext,
 } from "solid-js"
 import { desktop, MIN_WINDOW, type Box, type Point } from "./desktop"
-import { SCREEN_COOKIE } from "./i18n"
 import type { Win, WinSpec } from "./types"
 
-/** what the server lays out for, before the browser knows the screen */
-const VIRTUAL = { W: 1440, H: 864 }
+/** the desktop is the window under the menu bar */
+const MENUBAR_H = 36
 /**
  * The dock floats over the bottom of the desktop. Windows can be dragged
  * under it, but nothing is laid out there to begin with.
@@ -178,16 +177,20 @@ const WMContext = createContext<WM>()
 export const useWM = () => useContext(WMContext)
 export const WMProvider = WMContext
 
-/** `screen`: the desktop size the browser last reported, when the server knows it */
-export function createWM(screen?: { W: number; H: number }) {
+/**
+ * Only ever made in the browser (the server renders the page's head, not the
+ * desktop), so it lays windows out for the real screen, where you left them,
+ * from the first frame.
+ */
+export function createWM() {
   const router = useRouter()
   const location = useLocation()
   const matches = useMatches()
 
   let topZ = 10
-  let size = screen ?? VIRTUAL
-  let savedBoxes: Record<string, Box> = {}
-  let savedIcons: Record<string, Point> = {}
+  let size = { W: document.documentElement.clientWidth, H: innerHeight - MENUBAR_H }
+  let savedBoxes: Record<string, Box> = read(WIN_STORE, {})
+  let savedIcons: Record<string, Point> = read(ICON_STORE, {})
 
   /** the windows the current route wants open, once its loaders have landed */
   const route = createMemo(() => {
@@ -212,7 +215,7 @@ export function createWM(screen?: { W: number; H: number }) {
   const currentPath = () => untrack(() => location().pathname)
 
   const [ready, setReady] = createSignal(false, { ownedWrite: true })
-  const [stacked, setStacked] = createSignal(false, { ownedWrite: true })
+  const [stacked, setStacked] = createSignal(matchMedia(STACKED_QUERY).matches, { ownedWrite: true })
 
   // what a click asked for, picked up once its navigation lands
   let pending: { focus?: string; from?: DOMRect } = {}
@@ -254,15 +257,13 @@ export function createWM(screen?: { W: number; H: number }) {
     return win
   }
 
-  // the server and the first client render lay out the route's windows for
-  // VIRTUAL; once mounted, the browser lays them out again for the real screen
   const initial = untrack(routeSpecs)
   const initialBoxes: Record<string, Box> = {}
   for (const spec of initial) {
     initialBoxes[spec.id] = boxFor(spec, Object.values(initialBoxes))
     labels.set(spec.id, spec.title)
   }
-  const initialPositions = iconPositions(VIRTUAL.W, VIRTUAL.H - DOCK_ROOM)
+  const initialPositions = { ...iconPositions(size.W, size.H - DOCK_ROOM), ...savedIcons }
 
   activeId = initial.at(-1)?.id ?? null
   const [store, setStore] = createStore<{ wins: Win[]; active: string | null }>({
@@ -592,8 +593,6 @@ export function createWM(screen?: { W: number; H: number }) {
   function layout() {
     if (!desktopEl) return
     size = { W: desktopEl.clientWidth, H: desktopEl.clientHeight }
-    // next time, the server lays the windows out for this screen
-    document.cookie = `${SCREEN_COOKIE}=${size.W}x${size.H}; path=/; max-age=31536000; samesite=lax`
     const boxes: Record<string, Box> = {}
     for (const win of meta.values()) {
       const box = boxFor(win, Object.values(boxes))
@@ -613,13 +612,9 @@ export function createWM(screen?: { W: number; H: number }) {
   onSettled(() => {
     const mq = matchMedia(STACKED_QUERY)
     setStacked(mq.matches)
-    savedBoxes = read(WIN_STORE, {})
-    savedIcons = read(ICON_STORE, {})
-    // The page shows the server's layout before this runs. Where the real
-    // screen (or a window you moved) differs, glide there rather than jump.
-    desktopEl?.classList.add("is-settling")
+    // the first render already used the real screen; this only corrects for
+    // anything the estimate above missed (a scrollbar, say), before paint
     layout()
-    setTimeout(() => desktopEl?.classList.remove("is-settling"), 450)
     setReady(true)
     isReady = true
 
