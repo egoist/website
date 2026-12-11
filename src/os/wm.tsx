@@ -248,6 +248,7 @@ export function createWM() {
     const win: Win = {
       ...spec,
       z: ++topZ,
+      seq: topZ,
       shaded: false,
       restore: null,
       measured: !spec.width,
@@ -334,7 +335,7 @@ export function createWM() {
     // bring the whole page forward, the one asked for last
     const target = opts.focus ?? specs.at(-1)!.id
     for (const spec of specs) if (spec.id !== target) raise(spec.id)
-    focus(target, { url: false })
+    focus(target, { url: false, reveal: true })
   }
 
   function raise(id: string) {
@@ -343,9 +344,17 @@ export function createWM() {
 
   /* --- focus and the address bar ------------------------------------ */
 
-  function focus(id: string, opts: { url?: boolean } = {}) {
+  /**
+   * `reveal`: on a phone, where windows are stacked down the page, scroll to
+   * it. Only for asking from elsewhere (the dock, a link), never for a touch
+   * on the window itself, which may be someone scrolling.
+   */
+  function focus(id: string, opts: { url?: boolean; reveal?: boolean } = {}) {
     const win = find(id)
     if (!win) return
+    if (opts.reveal && untrack(stacked)) {
+      requestAnimationFrame(() => winEl(id)?.scrollIntoView({ block: "start", behavior: "smooth" }))
+    }
     // asking for a window that's in the dock brings it back out
     if (win.minimized) unminimize(id)
     if (activeId !== id || win.z !== topZ) raise(id)

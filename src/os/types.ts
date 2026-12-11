@@ -33,6 +33,11 @@ export type WinSpec = {
 
 export type Win = WinSpec & {
   z: number
+  /**
+   * when it opened: its place in the stacked phone layout, which mustn't
+   * change when a touch (to scroll, say) brings a window forward
+   */
+  seq: number
   shaded: boolean
   /** while zoomed: the box to go back to */
   restore: { x: number; y: number; width: number; height: number } | null

@@ -1590,7 +1590,11 @@ ol {
     width: auto !important;
     height: auto !important;
     translate: none !important;
-    order: calc(var(--z) * -1);
+    /* newest first, and fixed: a touch that brings a window forward to
+       scroll it mustn't reshuffle the stack */
+    order: calc(var(--seq) * -1);
+    /* revealed from the dock, it lands below the sticky menu bar */
+    scroll-margin-top: calc(var(--menubar-h) + 18px);
     min-width: 0;
     margin-right: 6px;
     box-shadow: 6px 6px 0 rgb(var(--shadow));

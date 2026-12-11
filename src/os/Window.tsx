@@ -41,7 +41,7 @@ export function Window(props: { win: Win }) {
         ]
       },
       get style() {
-        return { "z-index": String(props.win.z), "--z": String(props.win.z) }
+        return { "z-index": String(props.win.z), "--seq": String(props.win.seq) }
       },
       "data-win": id,
       "aria-labelledby": titleId,
