@@ -1,12 +1,13 @@
 /// <reference types="vite/client" />
 import { HeadContent, Outlet, Scripts, createRootRoute, useLocation, useRouter } from "@tanstack/solid-router"
 import type { JSX } from "@solidjs/web"
-import { onSettled, untrack } from "solid-js"
+import { onSettled } from "solid-js"
 import { site } from "~/config"
 import { Header } from "~/components/Header"
 import { Footer, Page } from "~/components/Page"
 import { warmContent } from "~/lib/content"
-import { createI18n, getLang, htmlLangOf, I18nProvider, useI18n } from "~/lib/i18n"
+import { createI18n, htmlLangOf, I18nProvider, useI18n } from "~/lib/i18n"
+import { localeOfPath } from "~/lib/locale"
 import appCss from "~/styles/app.css?url"
 // the same files app.css points at; preloading starts them with the CSS
 // instead of after it, which on a slow link is a whole round trip sooner
@@ -34,18 +35,18 @@ export const Route = createRootRoute({
       { rel: "alternate", type: "application/rss+xml", title: "RSS Feed for EGOIST's Blog", href: `${site.url}/rss.xml` },
     ],
   }),
-  // the language only needs reading once per page load; switching is client-side
-  loader: () => getLang(),
-  shouldReload: false,
   shellComponent: RootDocument,
   component: Root,
   notFoundComponent: NotFound,
 })
 
 function Root() {
-  const lang = Route.useLoaderData()
-  const i18n = createI18n(untrack(() => lang()) ?? { pref: "auto", locale: "en" })
   const router = useRouter()
+  const current = useLocation()
+  const i18n = createI18n({
+    path: () => current().pathname,
+    navigate: (href) => void router.navigate({ href }),
+  })
 
   onSettled(() => {
     i18n.sync()
@@ -68,7 +69,8 @@ function Root() {
       if (/\.[a-z0-9]+$/i.test(url.pathname)) return // files: rss.xml, images, videos
       if (url.pathname === location.pathname && url.hash) return // in-page anchors
       e.preventDefault()
-      void router.navigate({ href: url.pathname + url.search + url.hash })
+      // a post's links are written in English; keep to the language being read
+      void router.navigate({ href: i18n.href(url.pathname) + url.search + url.hash })
     }
     document.addEventListener("click", onClick)
     return () => document.removeEventListener("click", onClick)
@@ -97,7 +99,7 @@ export function NotFound() {
       <div class="prose">
         <p class="text-muted">{t().text(location().pathname)}</p>
         <p>
-          <a href="/">{t().home}</a>
+          <a href={i18n.href("/")}>{t().home}</a>
         </p>
       </div>
     </Page>
@@ -105,9 +107,9 @@ export function NotFound() {
 }
 
 function RootDocument(props: { children: JSX.Element }) {
-  const lang = Route.useLoaderData()
+  const location = useLocation()
   return (
-    <html lang={htmlLangOf(lang()?.locale ?? "en")}>
+    <html lang={htmlLangOf(localeOfPath(location().pathname))}>
       <head>
         {/* before the page paints: gallery tiles wait, hidden, for their
             entrance instead of showing and then vanishing */}

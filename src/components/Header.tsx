@@ -2,6 +2,7 @@ import { Link, useLocation } from "@tanstack/solid-router"
 import { For, onSettled } from "solid-js"
 import { site } from "~/config"
 import { LANG_PREFS, useI18n, type LangPref } from "~/lib/i18n"
+import { stripLocale } from "~/lib/locale"
 import { Icon } from "./Icon"
 
 const nav = [
@@ -12,7 +13,7 @@ const nav = [
   { key: "rss", href: "/rss.xml" },
 ] as const
 
-// plain paths: the router matches /about to the post route on its own
+// plain paths: the router matches /about and /zh/about to the post routes on its own
 type Path = "/"
 const isFile = (href: string) => /\.[a-z]+$/.test(href)
 
@@ -40,7 +41,12 @@ export function Header() {
   const i18n = useI18n()
   const t = () => i18n.t()
   const location = useLocation()
-  const isActive = (href: string) => location().pathname === href || location().pathname === `${href}/`
+  // the same page in either language counts
+  const isActive = (href: string) => {
+    const path = stripLocale(location().pathname)
+    return path === href || path === `${href}/`
+  }
+  const href = (path: string) => (isFile(path) ? path : i18n.href(path))
 
   let header!: HTMLElement
   let toggle!: HTMLButtonElement
@@ -235,7 +241,7 @@ export function Header() {
   return (
     <>
       <header ref={(el) => (header = el)} class="mnav-header flex items-center justify-between gap-4 text-sm">
-        <Link ref={(el) => (brand = el)} to="/" class="group flex shrink-0 items-center gap-2.5 font-medium" onClick={() => close()}>
+        <Link ref={(el) => (brand = el)} to={i18n.href("/") as Path} class="group flex shrink-0 items-center gap-2.5 font-medium" onClick={() => close()}>
           <img
             src="/media/avatar.webp"
             width="24"
@@ -256,7 +262,7 @@ export function Header() {
                   {t().nav[item.key]}
                 </a>
               ) : (
-                <Link to={item.href as Path} class={cls()}>
+                <Link to={href(item.href) as Path} class={cls()}>
                   {t().nav[item.key]}
                 </Link>
               )
@@ -334,7 +340,7 @@ export function Header() {
                       </a>
                     ) : (
                       <Link
-                        to={item.href as Path}
+                        to={href(item.href) as Path}
                         class={`mnav-link ${active() ? "is-active" : ""}`}
                         aria-current={active() ? "page" : undefined}
                         onClick={onClick}

@@ -44,3 +44,20 @@ export function resolveLang(cookies: string | null | undefined, acceptLanguage: 
   const locale: Locale = pref === "auto" ? fromAcceptLanguage(acceptLanguage) : pref
   return { pref, locale }
 }
+
+/* ------------------------------------------------------------------ */
+/* the language is in the address: /about in English, /zh/about in 中文 */
+/* ------------------------------------------------------------------ */
+
+const ZH_PATH = /^\/zh(?=\/|$)/
+
+export const localeOfPath = (path: string): Locale => (ZH_PATH.test(path) ? "zh" : "en")
+
+/** the same page, without its language: /zh/about -> /about, /zh -> / */
+export const stripLocale = (path: string) => path.replace(ZH_PATH, "") || "/"
+
+/** the same page in another language: (/about, zh) -> /zh/about */
+export function localizePath(path: string, locale: Locale) {
+  const base = stripLocale(path)
+  return locale === "zh" ? `/zh${base === "/" ? "" : base}` : base
+}

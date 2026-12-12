@@ -1,19 +1,13 @@
 /**
- * The site speaks English and 简体中文. The choice is "auto" by default, which
- * follows the browser's languages. Every page arrives already in the right
- * language (see src/server.ts), and switching never reloads the page.
+ * The site speaks English and 简体中文, each at its own address: /about and
+ * /zh/about. Which one you're sent to is your choice, "auto" by default, which
+ * follows the browser's languages; the Worker redirects to it (src/server.ts).
+ * Switching language moves to the other address without reloading the page.
  */
-import { createServerFn } from "@tanstack/solid-start"
 import { createContext, createSignal, useContext } from "solid-js"
-import { isPref, LANG_COOKIE, pickLocale, readCookie, resolveLang, type LangPref, type Locale } from "./locale"
+import { isPref, LANG_COOKIE, localeOfPath, localizePath, pickLocale, readCookie, type LangPref, type Locale } from "./locale"
 
 export { LANG_PREFS, type LangPref, type Locale } from "./locale"
-
-/** what the server needs to render the page as this visitor will see it */
-export const getLang = createServerFn().handler(async () => {
-  const { getRequestHeader } = await import("@tanstack/solid-start/server")
-  return resolveLang(getRequestHeader("cookie"), getRequestHeader("accept-language"))
-})
 
 /* ------------------------------------------------------------------ */
 /* strings                                                             */
@@ -40,6 +34,7 @@ const en = {
 
   uses: {
     title: "Uses",
+    description: "A living document of the tools, software, and hardware I use for development",
     note: "",
   },
 
@@ -96,6 +91,7 @@ const zh: Dict = {
 
   uses: {
     title: "装备",
+    description: "我开发时用的工具、软件和硬件，持续更新",
     note: "下面的清单只有英文版。",
   },
 
@@ -134,9 +130,15 @@ const dicts: Record<Locale, Dict> = { en, zh }
 /* context                                                             */
 /* ------------------------------------------------------------------ */
 
-export function createI18n(initial: { pref: LangPref; locale: Locale }) {
-  const [pref, setPrefSignal] = createSignal<LangPref>(initial.pref, { ownedWrite: true })
-  const [locale, setLocale] = createSignal<Locale>(initial.locale, { ownedWrite: true })
+/**
+ * `path`: the address shown, which carries the language. `navigate`: how to
+ * move to the same page in the other language.
+ */
+export function createI18n(opts: { path: () => string; navigate: (href: string) => void }) {
+  // a static page is the same for everyone, so the choice is read once in the
+  // browser (sync); until then the picker shows the default
+  const [pref, setPrefSignal] = createSignal<LangPref>("auto", { ownedWrite: true })
+  const locale = (): Locale => localeOfPath(opts.path())
 
   const dates = {
     en: {
@@ -154,22 +156,21 @@ export function createI18n(initial: { pref: LangPref; locale: Locale }) {
     locale,
     t: () => dicts[locale()],
     date: (iso: string, style: "short" | "long" = "short") => dates[locale()][style].format(new Date(iso)),
-    /**
-     * A static page is built for a language, not a visitor: one who chose
-     * 中文 gets the same page as one whose browser asks for it. The page is
-     * already in the right language; make the picker show what they chose.
-     */
+    /** an address of this site, in the language being read: /about -> /zh/about */
+    href: (path: string) => localizePath(path, locale()),
+    /** show the language this visitor chose in the picker */
     sync() {
       const saved = readCookie(document.cookie, LANG_COOKIE)
       setPrefSignal(isPref(saved) ? saved : "auto")
     },
-    /** pick a language; "auto" follows the browser */
+    /** pick a language, and go to this page in it; "auto" follows the browser */
     setPref(next: LangPref) {
       const resolved = next === "auto" ? pickLocale(navigator.languages ?? [navigator.language]) : next
       document.cookie = `${LANG_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`
-      document.documentElement.lang = dicts[resolved].htmlLang
       setPrefSignal(next)
-      setLocale(resolved)
+      if (resolved !== locale()) {
+        opts.navigate(localizePath(location.pathname, resolved) + location.search + location.hash)
+      }
     },
   }
 }
@@ -179,3 +180,5 @@ const I18nContext = createContext<I18n>()
 export const I18nProvider = I18nContext
 export const useI18n = () => useContext(I18nContext)!
 export const htmlLangOf = (locale: Locale) => dicts[locale].htmlLang
+/** the strings of a language, for what's decided outside a component (page titles) */
+export const dictOf = (locale: Locale) => dicts[locale]
