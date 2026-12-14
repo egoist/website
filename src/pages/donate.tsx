@@ -20,6 +20,10 @@ export function Donate(props: { sponsors: Accessor<SponsorGroup[] | undefined> }
         <p>
           <img src="/media/thanks.webp" width="550" height="250" alt={t().thanksAlt} />
         </p>
+        <p>{t().wechat}</p>
+        <p>
+          <img src="/media/wechat-pay.webp" width="240" height="327" class="rounded-lg" alt={t().wechatAlt} />
+        </p>
       </div>
       <Show when={sponsors()?.length} fallback={<p class="mt-16 text-sm text-muted">{t().empty}</p>}>
         <div class="mt-16 space-y-14">

@@ -462,14 +462,16 @@ for (const file of await fs.readdir(iconsSrc)) {
 }
 console.log(`icons    ${(await fs.readdir(iconsDir)).length} at 144px`)
 
-// the avatar in the header (24px) and the thanks on Donate, a fraction of
-// their originals' size
+// the avatar in the header (24px), the thanks and the WeChat Pay QR on
+// Donate, a fraction of their originals' size
 const mediaDir = path.join(PUBLIC, "media")
 await fs.mkdir(mediaDir, { recursive: true })
 const media = [
   { src: "src/assets/avatar.jpeg", out: "avatar.webp", make: (s: sharp.Sharp) => s.resize(48, 48) },
   // animated: every frame of the GIF comes along
   { src: "src/assets/thanks.gif", out: "thanks.webp", make: (s: sharp.Sharp) => s, animated: true },
+  // shown 240px wide: 2x for retina, sharp enough to scan off a screen
+  { src: "src/assets/wechat-pay.jpg", out: "wechat-pay.webp", make: (s: sharp.Sharp) => s.resize(480) },
 ]
 for (const m of media) {
   const src = path.join(ROOT, m.src)
